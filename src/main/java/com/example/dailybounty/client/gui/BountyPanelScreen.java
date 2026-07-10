@@ -4,9 +4,9 @@ import com.example.dailybounty.DailyBountyMod;
 import com.example.dailybounty.gui.BountyGuiSnapshot;
 import com.example.dailybounty.network.BountyGuiNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.render.RenderLayer;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
@@ -889,7 +889,7 @@ public final class BountyPanelScreen extends Screen {
             int height,
             int textureWidth,
             int textureHeight) {
-        context.drawTexture(RenderLayer::getGuiTextured, texture,
+        context.drawTexture(RenderPipelines.GUI_TEXTURED, texture,
                 x, y, sourceX, sourceY, width, height,
                 textureWidth, textureHeight);
     }

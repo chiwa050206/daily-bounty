@@ -26,7 +26,7 @@ public final class BiomeExploreTracker {
 
             for (ServerPlayerEntity player
                     : server.getPlayerManager().getPlayerList()) {
-                player.getServerWorld()
+                player.getWorld()
                         .getBiome(player.getBlockPos())
                         .getKey()
                         .ifPresent(key -> TaskService.onBiomeVisited(
