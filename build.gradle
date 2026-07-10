@@ -69,6 +69,30 @@ tasks.register("verifyModJar") {
             throw new GradleException("Release JAR does not exist: ${jarFile}")
         }
 
+        File libsDirectory = layout.buildDirectory.dir("libs").get().asFile
+        List<File> ordinaryReleaseJars = fileTree(libsDirectory) {
+            include "*.jar"
+            exclude "*-sources.jar"
+            exclude "*-dev.jar"
+        }.files.sort { it.name }
+
+        if (ordinaryReleaseJars.size() != 1) {
+            throw new GradleException(
+                    "Expected exactly one ordinary release JAR in ${libsDirectory}, found " +
+                            "${ordinaryReleaseJars.size()}: ${ordinaryReleaseJars*.name}"
+            )
+        }
+        if (ordinaryReleaseJars.first().canonicalFile != jarFile.canonicalFile) {
+            throw new GradleException(
+                    "Unexpected ordinary release JAR: ${ordinaryReleaseJars.first().name}; " +
+                            "expected ${jarFile.name}"
+            )
+        }
+        String lowerCaseJarName = jarFile.name.toLowerCase(java.util.Locale.ROOT)
+        if (lowerCaseJarName.contains("sources") || lowerCaseJarName.contains("dev")) {
+            throw new GradleException("Release JAR filename must not contain sources or dev: ${jarFile.name}")
+        }
+
         java.util.zip.ZipFile zip = new java.util.zip.ZipFile(jarFile)
         try {
             def fabricEntry = zip.getEntry("fabric.mod.json")

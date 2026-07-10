@@ -1,9 +1,13 @@
 .gradle/
 build/
-out/
 run/
 .idea/
 *.iml
+out/
+logs/
+crash-reports/
+
+# Other local IDE and temporary output
 *.ipr
 *.iws
-logs/
+tmp/
