@@ -105,7 +105,7 @@ public final class BountyEditorSnapshotBuilder {
         if (registryManager == null) {
             return List.of();
         }
-        Registry<Biome> registry = registryManager.getOrThrow(RegistryKeys.BIOME);
+        Registry<Biome> registry = registryManager.get(RegistryKeys.BIOME);
         List<BountyEditorSnapshot.TargetChoice> choices = new ArrayList<>();
         for (Identifier id : registry.getIds()) {
             choices.add(choice(id, readableName(id)));

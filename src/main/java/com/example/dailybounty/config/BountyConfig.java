@@ -112,7 +112,7 @@ public final class BountyConfig {
      */
     public void bindRuntimeRegistries(DynamicRegistryManager registryManager) {
         availableBiomeIds = Set.copyOf(
-                registryManager.getOrThrow(RegistryKeys.BIOME).getIds());
+                registryManager.get(RegistryKeys.BIOME).getIds());
         dailyPool = filterUnavailableBiomeTasks(dailyPool, "dailyPool");
         weeklyPool = filterUnavailableBiomeTasks(weeklyPool, "weeklyPool");
         daily = filterUnavailableBiomeTasks(daily, "daily");

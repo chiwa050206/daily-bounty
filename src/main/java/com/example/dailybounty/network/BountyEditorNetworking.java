@@ -339,7 +339,7 @@ public final class BountyEditorNetworking {
             case MINE_BLOCK -> id != null && Registries.BLOCK.containsId(id);
             case SUBMIT_ITEM -> id != null && Registries.ITEM.containsId(id);
             case EXPLORE_BIOME -> id != null
-                    && registryManager.getOrThrow(RegistryKeys.BIOME).containsId(id);
+                    && registryManager.get(RegistryKeys.BIOME).containsId(id);
             case HARVEST_CROP -> HarvestCropRules.isSupportedTarget(target);
             case FISHING -> "#minecraft:fishes".equals(target) || "any".equals(target);
             case VILLAGER_TRADE -> "any".equals(target);
