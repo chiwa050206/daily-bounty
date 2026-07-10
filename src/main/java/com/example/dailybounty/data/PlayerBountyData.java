@@ -6,9 +6,9 @@ import com.example.dailybounty.config.TaskDefinition;
 import com.example.dailybounty.reputation.ReputationService;
 import com.example.dailybounty.task.TaskSelector;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtString;
+import net.minecraft.util.Uuids;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -597,7 +597,7 @@ public final class PlayerBountyData {
 
     NbtCompound toNbt() {
         NbtCompound nbt = new NbtCompound();
-        nbt.putUuid("PlayerId", playerId);
+        nbt.put("PlayerId", Uuids.CODEC, playerId);
         nbt.putString("LastDailyDate", lastDailyDate);
         nbt.putString("LastWeeklyKey", lastWeeklyKey);
         nbt.putInt("SelectedDailyCount", selectedDailyCount);
@@ -638,61 +638,66 @@ public final class PlayerBountyData {
     }
 
     static PlayerBountyData fromNbt(NbtCompound nbt) {
-        PlayerBountyData data = new PlayerBountyData(nbt.getUuid("PlayerId"));
-        data.lastDailyDate = nbt.getString("LastDailyDate");
-        data.lastWeeklyKey = nbt.getString("LastWeeklyKey");
-        data.selectedDailyCount = nbt.getInt("SelectedDailyCount");
-        data.selectedWeeklyCount = nbt.getInt("SelectedWeeklyCount");
-        data.dailyRerollCount = nbt.getLong("DailyRerollCount");
-        data.weeklyRerollCount = nbt.getLong("WeeklyRerollCount");
-        data.welcomeShown = nbt.getBoolean("WelcomeShown");
-        data.reputationTotal = Math.max(0, nbt.getLong("ReputationTotal"));
-        data.dailyCompletedTotal = Math.max(0, nbt.getLong("DailyCompletedTotal"));
-        data.weeklyCompletedTotal = Math.max(0, nbt.getLong("WeeklyCompletedTotal"));
-        data.totalCompleted = Math.max(0, nbt.getLong("TotalCompleted"));
+        PlayerBountyData data = new PlayerBountyData(
+                nbt.get("PlayerId", Uuids.CODEC).orElseThrow());
+        data.lastDailyDate = nbt.getString("LastDailyDate", "");
+        data.lastWeeklyKey = nbt.getString("LastWeeklyKey", "");
+        data.selectedDailyCount = nbt.getInt("SelectedDailyCount", 0);
+        data.selectedWeeklyCount = nbt.getInt("SelectedWeeklyCount", 0);
+        data.dailyRerollCount = nbt.getLong("DailyRerollCount", 0L);
+        data.weeklyRerollCount = nbt.getLong("WeeklyRerollCount", 0L);
+        data.welcomeShown = nbt.getBoolean("WelcomeShown", false);
+        data.reputationTotal = Math.max(0L, nbt.getLong("ReputationTotal", 0L));
+        data.dailyCompletedTotal = Math.max(
+                0L, nbt.getLong("DailyCompletedTotal", 0L));
+        data.weeklyCompletedTotal = Math.max(
+                0L, nbt.getLong("WeeklyCompletedTotal", 0L));
+        data.totalCompleted = Math.max(0L, nbt.getLong("TotalCompleted", 0L));
         data.challengeCompletedTotal = Math.max(
-                0, nbt.getLong("ChallengeCompletedTotal"));
-        data.lastKnownPlayerName = nbt.getString("LastKnownPlayerName");
-        if (nbt.contains("CategoryCompletionCounts", NbtElement.COMPOUND_TYPE)) {
-            NbtCompound categoryCounts =
-                    nbt.getCompound("CategoryCompletionCounts");
-            for (String key : categoryCounts.getKeys()) {
-                long count = categoryCounts.getLong(key);
-                if (count > 0 && ReputationService.CATEGORY_KEYS.contains(key)) {
-                    data.categoryCompletionCounts.put(key, count);
-                }
+                0L, nbt.getLong("ChallengeCompletedTotal", 0L));
+        data.lastKnownPlayerName = nbt.getString("LastKnownPlayerName", "");
+        NbtCompound categoryCounts =
+                nbt.getCompoundOrEmpty("CategoryCompletionCounts");
+        for (String key : categoryCounts.getKeys()) {
+            long count = categoryCounts.getLong(key, 0L);
+            if (count > 0 && ReputationService.CATEGORY_KEYS.contains(key)) {
+                data.categoryCompletionCounts.put(key, count);
             }
         }
-        NbtList history = nbt.getList("ClaimHistory", NbtElement.COMPOUND_TYPE);
+        NbtList history = nbt.getListOrEmpty("ClaimHistory");
         for (int index = 0;
              index < history.size() && index < MAX_CLAIM_HISTORY;
              index++) {
+            NbtCompound historyNbt = history.getCompound(index).orElse(null);
+            if (historyNbt == null) {
+                continue;
+            }
             ClaimHistoryEntry entry =
-                    ClaimHistoryEntry.fromNbt(history.getCompound(index));
+                    ClaimHistoryEntry.fromNbt(historyNbt);
             if (!entry.taskId().isBlank() || !entry.taskTitle().isBlank()) {
                 data.claimHistory.add(entry);
             }
         }
         data.bountyNotifyEnabled = !nbt.contains("BountyNotifyEnabled")
-                || nbt.getBoolean("BountyNotifyEnabled");
+                || nbt.getBoolean("BountyNotifyEnabled").orElse(false);
         data.lastNotifiedDailyCycleKey =
-                nbt.getString("LastNotifiedDailyCycleKey");
+                nbt.getString("LastNotifiedDailyCycleKey", "");
         data.lastNotifiedWeeklyCycleKey =
-                nbt.getString("LastNotifiedWeeklyCycleKey");
+                nbt.getString("LastNotifiedWeeklyCycleKey", "");
         data.lastClaimableReminderMillis = Math.max(
-                0, nbt.getLong("LastClaimableReminderMillis"));
-        data.bountyManualGranted = nbt.getBoolean("BountyManualGranted");
+                0L, nbt.getLong("LastClaimableReminderMillis", 0L));
+        data.bountyManualGranted = nbt.getBoolean("BountyManualGranted", false);
         readStrings(
-                nbt.getList("SelectedDailyTaskIds", NbtElement.STRING_TYPE),
+                nbt.getListOrEmpty("SelectedDailyTaskIds"),
                 data.selectedDailyTaskIds);
         readStrings(
-                nbt.getList("SelectedWeeklyTaskIds", NbtElement.STRING_TYPE),
+                nbt.getListOrEmpty("SelectedWeeklyTaskIds"),
                 data.selectedWeeklyTaskIds);
         readProgress(
-                nbt.getList("DailyProgress", NbtElement.COMPOUND_TYPE),
+                nbt.getListOrEmpty("DailyProgress"),
                 data.dailyProgress);
         readProgress(
-                nbt.getList("WeeklyProgress", NbtElement.COMPOUND_TYPE),
+                nbt.getListOrEmpty("WeeklyProgress"),
                 data.weeklyProgress);
         return data;
     }
@@ -707,7 +712,7 @@ public final class PlayerBountyData {
 
     private static void readStrings(NbtList list, List<String> target) {
         for (int index = 0; index < list.size(); index++) {
-            String value = list.getString(index);
+            String value = list.getString(index, "");
             if (!value.isBlank() && !target.contains(value)) {
                 target.add(value);
             }
@@ -725,7 +730,11 @@ public final class PlayerBountyData {
     private static void readProgress(
             NbtList list, Map<String, TaskProgress> target) {
         for (int index = 0; index < list.size(); index++) {
-            TaskProgress progress = TaskProgress.fromNbt(list.getCompound(index));
+            NbtCompound progressNbt = list.getCompound(index).orElse(null);
+            if (progressNbt == null) {
+                continue;
+            }
+            TaskProgress progress = TaskProgress.fromNbt(progressNbt);
             if (!progress.getTaskId().isBlank()) {
                 target.put(progress.getTaskId(), progress);
             }

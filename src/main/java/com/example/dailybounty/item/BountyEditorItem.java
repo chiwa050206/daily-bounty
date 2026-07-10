@@ -2,18 +2,21 @@ package com.example.dailybounty.item;
 
 import com.example.dailybounty.network.BountyEditorNetworking;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.component.type.TooltipDisplayComponent;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.tooltip.TooltipType;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.world.World;
 
-import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Admin-only entry item for the in-game task config editor.
@@ -26,13 +29,11 @@ public final class BountyEditorItem extends Item {
     @Override
     public void inventoryTick(
             ItemStack stack,
-            World world,
+            ServerWorld world,
             Entity entity,
-            int slot,
-            boolean selected) {
-        super.inventoryTick(stack, world, entity, slot, selected);
-        if (world.isClient || stack.isEmpty()
-                || !(entity instanceof ServerPlayerEntity player)) {
+            EquipmentSlot slot) {
+        super.inventoryTick(stack, world, entity, slot);
+        if (stack.isEmpty() || !(entity instanceof ServerPlayerEntity player)) {
             return;
         }
         if (canHoldEditor(player)) {
@@ -56,13 +57,14 @@ public final class BountyEditorItem extends Item {
     public void appendTooltip(
             ItemStack stack,
             TooltipContext context,
-            List<Text> tooltip,
+            TooltipDisplayComponent displayComponent,
+            Consumer<Text> textConsumer,
             TooltipType type) {
-        tooltip.add(Text.literal("整合包作者/管理员配置工具")
+        textConsumer.accept(Text.literal("整合包作者/管理员配置工具")
                 .formatted(Formatting.GOLD));
-        tooltip.add(Text.literal("仅创造模式 + OP 2 可打开")
+        textConsumer.accept(Text.literal("仅创造模式 + OP 2 可打开")
                 .formatted(Formatting.RED));
-        tooltip.add(Text.literal("不参与普通玩家悬赏流程")
+        textConsumer.accept(Text.literal("不参与普通玩家悬赏流程")
                 .formatted(Formatting.GRAY));
     }
 

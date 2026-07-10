@@ -1,14 +1,14 @@
 package com.example.dailybounty.data;
 
+import com.mojang.serialization.Codec;
 import com.example.dailybounty.DailyBountyMod;
 import com.example.dailybounty.config.BountyConfig;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
-import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.world.PersistentState;
+import net.minecraft.world.PersistentStateType;
 
 import java.util.HashMap;
 import java.util.List;
@@ -22,9 +22,15 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class BountyStateManager extends PersistentState {
     private static final String SAVE_ID = DailyBountyMod.MOD_ID;
-    private static final Type<BountyStateManager> TYPE = new Type<>(
-            BountyStateManager::new,
+    private static final Codec<BountyStateManager> CODEC = NbtCompound.CODEC.xmap(
             BountyStateManager::fromNbt,
+            BountyStateManager::toNbt
+    );
+    private static final PersistentStateType<BountyStateManager> TYPE =
+            new PersistentStateType<>(
+            SAVE_ID,
+            BountyStateManager::new,
+            CODEC,
             null
     );
 
@@ -32,7 +38,7 @@ public final class BountyStateManager extends PersistentState {
     private long selectionSalt = ThreadLocalRandom.current().nextLong();
 
     public static BountyStateManager get(MinecraftServer server) {
-        return server.getOverworld().getPersistentStateManager().getOrCreate(TYPE, SAVE_ID);
+        return server.getOverworld().getPersistentStateManager().getOrCreate(TYPE);
     }
 
     public PlayerBountyData getOrCreatePlayer(ServerPlayerEntity player, BountyConfig config) {
@@ -100,8 +106,8 @@ public final class BountyStateManager extends PersistentState {
         server.getOverworld().getPersistentStateManager().save();
     }
 
-    @Override
-    public NbtCompound writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
+    private NbtCompound toNbt() {
+        NbtCompound nbt = new NbtCompound();
         nbt.putLong("SelectionSalt", selectionSalt);
         NbtList playerList = new NbtList();
         players.values().stream()
@@ -111,19 +117,19 @@ public final class BountyStateManager extends PersistentState {
         return nbt;
     }
 
-    private static BountyStateManager fromNbt(NbtCompound nbt,
-                                               RegistryWrapper.WrapperLookup registries) {
+    private static BountyStateManager fromNbt(NbtCompound nbt) {
         BountyStateManager state = new BountyStateManager();
         if (nbt.contains("SelectionSalt")) {
-            state.selectionSalt = nbt.getLong("SelectionSalt");
+            state.selectionSalt = nbt.getLong("SelectionSalt", 0L);
         } else {
             // Old worlds receive a salt without invalidating any legacy progress.
             state.markDirty();
         }
-        NbtList playerList = nbt.getList("Players", NbtElement.COMPOUND_TYPE);
+        NbtList playerList = nbt.getListOrEmpty("Players");
         for (int index = 0; index < playerList.size(); index++) {
             try {
-                PlayerBountyData player = PlayerBountyData.fromNbt(playerList.getCompound(index));
+                PlayerBountyData player = PlayerBountyData.fromNbt(
+                        playerList.getCompound(index).orElseThrow());
                 state.players.put(player.getPlayerId(), player);
             } catch (RuntimeException exception) {
                 DailyBountyMod.LOGGER.error("Skipped invalid saved bounty data at player index {}", index, exception);

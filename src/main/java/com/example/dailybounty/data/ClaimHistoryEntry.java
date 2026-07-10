@@ -53,17 +53,17 @@ public record ClaimHistoryEntry(
 
     public static ClaimHistoryEntry fromNbt(NbtCompound nbt) {
         return new ClaimHistoryEntry(
-                nbt.getLong("Timestamp"),
-                nbt.getString("TaskId"),
-                nbt.getString("TaskTitle"),
-                nbt.getString("Period"),
-                nbt.getString("TaskType"),
-                nbt.getString("Category"),
-                nbt.getInt("Reputation"),
-                nbt.getString("RewardSummary"),
-                nbt.getString("RewardProfile"),
-                nbt.getString("ClaimMode"),
-                nbt.getString("CycleKey"));
+                nbt.getLong("Timestamp", 0L),
+                nbt.getString("TaskId", ""),
+                nbt.getString("TaskTitle", ""),
+                nbt.getString("Period", ""),
+                nbt.getString("TaskType", ""),
+                nbt.getString("Category", ""),
+                nbt.getInt("Reputation", 0),
+                nbt.getString("RewardSummary", ""),
+                nbt.getString("RewardProfile", ""),
+                nbt.getString("ClaimMode", ""),
+                nbt.getString("CycleKey", ""));
     }
 
     private static String compact(String value, int maximumLength) {

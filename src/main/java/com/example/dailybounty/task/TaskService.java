@@ -1006,9 +1006,8 @@ public final class TaskService {
         return Text.literal(label).styled(style -> style
                 .withColor(color)
                 .withUnderline(true)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))
-                .withHoverEvent(new HoverEvent(
-                        HoverEvent.Action.SHOW_TEXT,
+                .withClickEvent(new ClickEvent.RunCommand(command))
+                .withHoverEvent(new HoverEvent.ShowText(
                         Text.literal(hoverText + "\n" + command)))
                 .withInsertion(command));
     }

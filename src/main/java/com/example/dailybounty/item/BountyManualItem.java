@@ -2,6 +2,7 @@ package com.example.dailybounty.item;
 
 import com.example.dailybounty.gui.BountyGuiService;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.component.type.TooltipDisplayComponent;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.tooltip.TooltipType;
@@ -12,7 +13,7 @@ import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
 import net.minecraft.world.World;
 
-import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Non-consumable entry item for the existing bounty menu.
@@ -35,21 +36,22 @@ public final class BountyManualItem extends Item {
     public void appendTooltip(
             ItemStack stack,
             TooltipContext context,
-            List<Text> tooltip,
+            TooltipDisplayComponent displayComponent,
+            Consumer<Text> textConsumer,
             TooltipType type) {
-        tooltip.add(Text.translatable(
+        textConsumer.accept(Text.translatable(
                 "item.daily_bounty.bounty_manual.tooltip.1")
                 .formatted(Formatting.GOLD));
-        tooltip.add(Text.translatable(
+        textConsumer.accept(Text.translatable(
                 "item.daily_bounty.bounty_manual.tooltip.2")
                 .formatted(Formatting.DARK_AQUA));
-        tooltip.add(Text.translatable(
+        textConsumer.accept(Text.translatable(
                 "item.daily_bounty.bounty_manual.tooltip.3")
                 .formatted(Formatting.GRAY));
-        tooltip.add(Text.translatable(
+        textConsumer.accept(Text.translatable(
                 "item.daily_bounty.bounty_manual.tooltip.4")
                 .formatted(Formatting.GRAY));
-        tooltip.add(Text.translatable(
+        textConsumer.accept(Text.translatable(
                 "item.daily_bounty.bounty_manual.tooltip.5")
                 .formatted(Formatting.GREEN));
     }

@@ -91,11 +91,11 @@ public final class TaskProgress {
 
     static TaskProgress fromNbt(NbtCompound nbt) {
         return new TaskProgress(
-                nbt.getString("TaskId"),
-                nbt.getInt("Progress"),
-                nbt.getBoolean("Completed"),
-                nbt.getBoolean("Claimed"),
-                nbt.getInt("LastNotifiedMilestone")
+                nbt.getString("TaskId", ""),
+                nbt.getInt("Progress", 0),
+                nbt.getBoolean("Completed", false),
+                nbt.getBoolean("Claimed", false),
+                nbt.getInt("LastNotifiedMilestone", 0)
         );
     }
 }

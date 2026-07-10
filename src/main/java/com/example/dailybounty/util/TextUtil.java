@@ -35,9 +35,8 @@ public final class TextUtil {
         MutableText button = Text.literal("[领取奖励]").styled(style -> style
                 .withColor(Formatting.GREEN)
                 .withUnderline(true)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))
-                .withHoverEvent(new HoverEvent(
-                        HoverEvent.Action.SHOW_TEXT,
+                .withClickEvent(new ClickEvent.RunCommand(command))
+                .withHoverEvent(new HoverEvent.ShowText(
                         Text.literal("点击领取该任务奖励\n" + command)))
                 .withInsertion(command));
         return prefix()
@@ -52,10 +51,8 @@ public final class TextUtil {
         MutableText button = Text.literal("[领取全部]").styled(style -> style
                 .withColor(Formatting.GREEN)
                 .withUnderline(true)
-                .withClickEvent(new ClickEvent(
-                        ClickEvent.Action.RUN_COMMAND, command))
-                .withHoverEvent(new HoverEvent(
-                        HoverEvent.Action.SHOW_TEXT,
+                .withClickEvent(new ClickEvent.RunCommand(command))
+                .withHoverEvent(new HoverEvent.ShowText(
                         Text.literal("领取所有已完成悬赏奖励\n" + command)))
                 .withInsertion(command));
         return prefix()
