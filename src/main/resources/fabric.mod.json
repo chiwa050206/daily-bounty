@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "daily_bounty",
+  "version": "${version}",
+  "name": "Daily Bounty",
+  "description": "A lightweight, configurable daily and weekly bounty system.",
+  "icon": "assets/daily_bounty/icon.png",
+  "authors": [
+    "placeholder"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.example.dailybounty.DailyBountyMod"
+    ],
+    "client": [
+      "com.example.dailybounty.client.DailyBountyClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": ">=1.21.4 <1.21.5",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

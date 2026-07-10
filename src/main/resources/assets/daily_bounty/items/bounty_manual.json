@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "daily_bounty:item/bounty_manual"
+  }
+}

@@ -1,0 +1,142 @@
+# Daily Bounty 1.0.1 发布检查清单
+
+## 双版本构建与验收
+
+- [x] 使用 Java 21。
+- [x] Minecraft 1.21.1 执行 `.\gradlew.bat clean build` 成功。
+- [x] Minecraft 1.21.1 执行 `.\gradlew.bat verifyModJar` 成功。
+- [x] Minecraft 1.21.1 人工测试通过。
+- [x] Minecraft 1.21.4 执行 `.\gradlew.bat clean build` 成功。
+- [x] Minecraft 1.21.4 执行 `.\gradlew.bat verifyModJar` 成功。
+- [x] Minecraft 1.21.4 人工测试通过。
+- [x] `release-jars` 目录只包含普通 JAR，不包含 `sources.jar`。
+- [ ] 上传前确认 `release-jars` 目录同时包含两个受支持版本的普通 JAR。
+
+## JAR 内容
+
+- [x] JAR 内包含 `fabric.mod.json`。
+- [x] JAR 内包含 `com/example/dailybounty/DailyBountyMod.class`。
+- [x] JAR 内的 `fabric.mod.json` 不包含 `${version}`。
+- [x] 两个发布 JAR 内的 Mod 版本均为 `1.0.1`。
+- [x] Mod ID 为 `daily_bounty`。
+
+## 版本与依赖
+
+- [x] 正式支持范围仅包含 Minecraft 1.21.1 与 1.21.4。
+- [x] 1.21.1 JAR 的 Minecraft 依赖仅限 1.21.1。
+- [x] 1.21.4 JAR 的 Minecraft 依赖仅限 1.21.4。
+- [x] 正式运行使用 Java 21。
+- [x] Fabric Loader 版本说明正确。
+- [x] 1.21.1 Fabric API 构建版本为 `0.116.13+1.21.1`。
+- [x] 1.21.4 Fabric API 构建版本为 `0.119.4+1.21.4`。
+- [x] 客户端与服务端均使用 Minecraft 版本对应的 Daily Bounty JAR 与 Fabric API。
+
+## 文档与测试
+
+- [x] `README.md` 已更新。
+- [x] `MANUAL_TEST.md` 已更新。
+- [x] `CHANGELOG.md` 已更新。
+- [x] `COMPATIBILITY_TESTING.md` 已更新。
+- [ ] 新生成配置的 `schemaVersion` 为 3。
+- [ ] 默认 `dailyPool` 为 45 个、`weeklyPool` 为 21 个。
+- [ ] 默认包含 3 个 `rewardProfiles` 和 14 个根回退 `rewardPools`。
+- [ ] 默认任务只引用 `minecraft:` 奖励物品，没有禁用的跳阶段物品。
+- [ ] 游戏内每日按分类显示 6 个、每周显示 3 个。
+- [ ] daily 槽位为战斗、采集、农业、钓鱼、探索、flex。
+- [ ] weekly 槽位为长期 1 个、flex 2 个，不强制探索或挑战。
+- [ ] 默认池不包含监守者、凋灵和蘑菇岛任务，但手动配置仍支持。
+- [ ] 被动动物狩猎仅为 flex，不能占用固定 combat 槽。
+- [ ] `modpack_support` 只有 weekly_challenge 可以提供最多 1 个钻石。
+- [ ] `villager_trade`、challenge 和 board 分类完成真人测试。
+- [ ] 声望和分类完成统计写入世界数据，重启后保持。
+- [ ] `/bounty stats`、`/bounty rank`、`/bounty top` 与 OP `/bounty stats <player>` 正常。
+- [ ] 声望只在成功 claim 后增加，失败、未领取及重复 claim 不增加。
+- [ ] claimall 对每个成功任务分别累计统计并正确汇总声望。
+- [ ] schema v2 与 legacy fixed 领取任务时同样获得声望并推断分类。
+- [ ] reload 与 reroll 不清除历史声望；reset 按既有全部重置语义清除统计。
+- [ ] `/bounty history [page]` 和 OP `/bounty history <player> [page]` 可用。
+- [ ] claim 与 claimall 仅为成功领取任务写入历史，重复领取不写入。
+- [ ] 每名玩家历史始终限制为最新 50 条，分页每页 8 条。
+- [ ] 历史随世界数据重启保存，reload 与 reroll 不清除，reset 会清空。
+- [ ] schema v2 与 legacy fixed 的成功领取同样写入历史并正确推断分类。
+- [ ] `/bounty notify`、`on`、`off`、`status` 均可用，旧存档默认开启。
+- [ ] 登录摘要每次登录最多发送一次，关闭提醒后不发送。
+- [ ] 可领取奖励提醒至少有 10 分钟玩家级冷却，claimall 后停止。
+- [ ] daily / weekly 刷新提醒每名玩家每周期只发送一次，同时刷新会合并。
+- [ ] reload 与 reroll 不会误触发周期刷新提醒或清除提醒开关。
+- [ ] board 与 stats 显示提醒状态，reset 恢复默认开启并清除通知记录。
+- [ ] `/bounty gui` 可打开新的轻量自定义悬赏面板。
+- [ ] 悬赏手册右键默认打开新的自定义悬赏面板。
+- [ ] `/bounty menu` 可打开旧 6 行箱子式菜单 fallback。
+- [ ] 总览、daily、weekly、详情、可领取、未完成、stats、history、notify、help 页面均可用。
+- [ ] 新 GUI 的 claim、claimall、submit_item、notify 开关复用现有逻辑且状态同步。
+- [ ] 新 GUI 不是背包容器，点击、关闭、死亡、断线和切维度不会影响玩家物品。
+- [ ] 自定义 GUI 在常见分辨率和 GUI scale 2/3/4 下无明显模糊。
+- [ ] GUI 纹理 `.mcmeta` 已设置 `blur=false` 并打包进 JAR。
+- [ ] 文字未被非整数缩放，任务标题、中文目标、导航和奖励摘要清晰。
+- [ ] 旧箱子 fallback 的展示物品仍不能普通拿取、shift-click、数字键换位、拖拽、丢弃或克隆。
+- [ ] reload、reroll、reset 后新 GUI 刷新或重新打开可读取最新状态，不崩溃或引用失效任务。
+- [ ] schema v3、schema v2、legacy fixed、rewardProfile、rewardPool 和 direct rewards 均兼容 GUI。
+- [ ] 客户端与服务端安装相同 Daily Bounty 版本后，自定义 GUI 纹理、旧箱子 fallback 与自定义物品均正常同步。
+- [ ] `daily_bounty:bounty_manual` 已注册，最大堆叠为 1，并出现在工具物品栏。
+- [ ] `bounty_manual.png` 与物品 model 已打包，游戏内无缺失贴图。
+- [ ] 手册配方正确消耗纸 ×3、皮革 ×2、绿宝石 ×1、铁锭 ×2。
+- [ ] 主手与副手右键均打开新的自定义悬赏面板，手册不消耗或复制。
+- [ ] 首次发放每玩家每世界最多一次，已有物品不重复，背包满时安全掉落。
+- [ ] `/bounty givebook` 权限与给予行为正常，reset 后可重新测试首发。
+- [ ] `daily_bounty:bounty_editor` 已注册，最大堆叠为 1，不在创造物品栏、无配方、不自动发放。
+- [ ] `/bounty giveeditor` 需要执行者为创造模式 + 权限等级 2，生存模式 OP 不会获得编辑器。
+- [ ] `/bounty giveeditor <player>` 需要目标玩家处于创造模式；执行者为玩家时也必须处于创造模式，控制台只能给予创造模式目标。
+- [ ] 非创造模式或非权限等级 2 玩家通过原版 `/give` 等方式获得 `daily_bounty:bounty_editor` 后会被自动移除，并收到友好提示。
+- [ ] 悬赏编辑器只有创造模式 + 权限等级 2 可持有和右键打开，非授权玩家会收到友好提示。
+- [ ] 编辑器 GUI 独立于普通 `/bounty gui`，schema v3 下可查看 dailyPool / weeklyPool。
+- [ ] 悬赏编辑器所有页面在 GUI scale 2/3/4/Auto 和较小窗口下无文本/按钮重叠，内容不被底部按钮栏遮挡，滚动列表最后一项可见，输入框点击位置与显示位置一致。
+- [ ] 编辑器界面字段已中文化，任务类型/分类列表显示中文；`type` / `category` 输入框和 `tasks.json` 仍保存英文机器 ID。
+- [ ] 编辑器任务类型选择器可打开、滚动/选择并写回英文机器值，不把中文写入 `tasks.json`。
+- [ ] 编辑器任务分类选择器可打开、滚动/选择并写回英文机器值，不把中文写入 `tasks.json`。
+- [ ] 编辑器目标ID选择器会根据 `type` 自动打开实体、方块、物品、群系、作物、钓鱼或交易选择器，并只写回机器 ID。
+- [ ] 实体、方块、物品选择器读取当前注册表并支持其它 Mod；群系选择器读取服务端动态 biome registry 并支持数据包/世界生成 Mod 群系。
+- [ ] harvest_crop 默认显示稳定支持作物，切换全部方块时显示不稳定 warning；fishing 第一版只稳定支持 `#minecraft:fishes`，villager_trade 第一版只稳定支持 `any`。
+- [ ] 手动输入未知 target 仍允许保存尝试，服务端只产生 warning；空 target 仍拒绝。
+- [ ] 编辑器 rewardPool 选择器显示当前配置已有奖励池和奖励预览，选择后写回 rewardPool ID；不存在的 rewardPool 会显示警告且不崩溃。
+- [ ] 新增或编辑 rewardPool 保存到临时状态后，奖励池管理页立刻显示最新摘要，任务编辑页“选择奖励池”立刻可选；保存配置前 `tasks.json` 不变化。
+- [ ] 编辑器“奖励池管理”可显示 root rewardPools 与当前 active rewardProfile rewardPools，并清楚区分来源、当前生效和被当前档位覆盖。
+- [ ] 编辑器可新建、编辑、删除 root rewardPool；保存配置后 `tasks.json` 的根 `rewardPools` 正确变化。
+- [ ] 编辑器可新建、编辑、删除当前 active rewardProfile rewardPool；保存配置后只更新 `rewardProfiles[active].rewardPools`，其它 profile 原样保留。
+- [ ] 编辑器物品选择器可搜索并选择当前注册表物品，包括其它 Mod 的物品；保存后只写物品 ID，不写显示名。
+- [ ] 新建 rewardPool 可添加 item 和 xp 奖励；XP 数量输入框、快捷值和已有 XP 奖励编辑均正常，保存后 amount 为正整数。
+- [ ] “删除未引用奖励池”“清空根奖励池”“清空当前档位奖励池”都有确认页，显示删除数量、引用数量和 ID 预览。
+- [ ] 任务编辑页“选择奖励池”能选择新建 pool，完成领取后正常发放物品和经验。
+- [ ] 编辑器可新增、修改、删除任务，删除前有确认页，保存前只是临时状态。
+- [ ] 每日任务池和每周任务池均支持“清空任务池”，清空前有确认页，确认后只修改临时状态，保存前不写入文件。
+- [ ] 清空 dailyPool 不影响 weeklyPool；清空 weeklyPool 不影响 dailyPool。
+- [ ] 编辑器保存前校验 id、type、category、target、amount、reputation，并对缺失 rewardPool 给出 warning。
+- [ ] 保存配置前会自动备份 `tasks.json` 到 `config/daily_bounty/backups/`。
+- [ ] 保存成功后自动 reload，并执行 selected taskIds repair；被删除或被清空池移除的当前周期 progress/completed/claimed 状态被清理。
+- [ ] 任务池为空时 `/bounty daily`、`/bounty weekly`、普通 `/bounty gui` 和悬赏手册安全显示无任务或少显示，不崩溃。
+- [ ] 保存失败不会覆盖原文件。
+- [ ] schema v2 与 legacy fixed 在编辑器中只读提示，不会自动迁移或破坏读取兼容。
+- [ ] GUI 列表和详情优先显示中文目标、分类与任务类型，taskId 保留但降级显示。
+- [ ] 退出重进、重启和 `/bounty reload` 不会重抽当前任务。
+- [ ] `/bounty mode` 显示 schema、rewardProfile、槽位和候选统计，未提供 mode set。
+- [ ] schema v2 配置仍使用旧 kill/mine 配额选择器。
+- [ ] 无 `schemaVersion` 的旧 `daily` / `weekly` 配置仍可加载。
+- [ ] 已有 `tasks.json` 不会自动升级或改写。
+- [ ] 已完成单人核心测试记录。
+- [ ] 已保留 Mojang/Microsoft 非官方产品免责声明。
+
+## 发布文件
+
+只发布：
+
+```text
+daily-bounty-1.0.1-fabric-mc1.21.1.jar
+daily-bounty-1.0.1-fabric-mc1.21.4.jar
+```
+
+不要发布：
+
+```text
+daily-bounty-1.0.1-sources.jar
+任何其它 *-sources.jar
+```
