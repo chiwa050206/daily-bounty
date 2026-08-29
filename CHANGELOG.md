@@ -9,6 +9,7 @@ Daily Bounty 的重要版本变化记录在此文件中。
 - 修复自定义 GUI 的领取历史分页步长与每页容量不一致，导致多页记录跳过和空尾页的问题。
 - Editor 配置保存现在会先写入并验证同目录临时文件，再保留唯一备份并安全替换正式配置；不支持原子移动时使用可恢复 fallback，安装或 reload 失败会尝试恢复旧配置。
 - `/bounty reset <player>` 现在完整重置玩家悬赏档案，包括 daily/weekly reroll nonce、welcome、通知、手册首发资格和全部成长记录；保留身份信息，并重建当前周期任务与 polling tracker baseline。
+- 更新 1.21.7 的悬赏手册配方 ingredient 格式，修复数据包加载时配方被拒绝、工作台无法制作手册的问题。
 
 ## [1.0.1] - 2026-07-10
 

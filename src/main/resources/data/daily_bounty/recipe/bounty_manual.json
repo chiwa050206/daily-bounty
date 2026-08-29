@@ -7,18 +7,10 @@
     "P P"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "P": {
-      "item": "minecraft:paper"
-    },
-    "L": {
-      "item": "minecraft:leather"
-    },
-    "E": {
-      "item": "minecraft:emerald"
-    }
+    "I": "minecraft:iron_ingot",
+    "P": "minecraft:paper",
+    "L": "minecraft:leather",
+    "E": "minecraft:emerald"
   },
   "result": {
     "id": "daily_bounty:bounty_manual",
