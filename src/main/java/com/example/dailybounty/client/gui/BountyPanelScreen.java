@@ -39,6 +39,7 @@ public final class BountyPanelScreen extends Screen {
     private static final int TASK_CARD_HEIGHT = 43;
     private static final int TASK_CARD_STEP = 47;
     private static final int SCROLL_STEP = 32;
+    private static final int HISTORY_PAGE_SIZE = 5;
     private static final int TEXT = 0xFFE9D8B3;
     private static final int MUTED = 0xFFB8A27A;
     private static final int DARK = 0xFF2B170D;
@@ -571,7 +572,8 @@ public final class BountyPanelScreen extends Screen {
 
     private void drawHistory(DrawContext context, int x, int y, int width) {
         List<BountyGuiSnapshot.HistoryEntry> history = snapshot.history();
-        int totalPages = Math.max(1, (history.size() + 4) / 5);
+        int totalPages = Math.max(1,
+                (history.size() + HISTORY_PAGE_SIZE - 1) / HISTORY_PAGE_SIZE);
         historyPage = Math.max(1, Math.min(historyPage, totalPages));
         drawSectionTitle(context, "领取历史 " + historyPage + "/" + totalPages, x, y);
         if (history.isEmpty()) {
@@ -579,8 +581,8 @@ public final class BountyPanelScreen extends Screen {
                     "暂无领取历史，成功领取奖励后会显示在这里。");
             return;
         }
-        int start = (historyPage - 1) * 6;
-        int end = Math.min(start + 5, history.size());
+        int start = (historyPage - 1) * HISTORY_PAGE_SIZE;
+        int end = Math.min(start + HISTORY_PAGE_SIZE, history.size());
         int rowY = y + 20;
         for (int index = start; index < end; index++) {
             BountyGuiSnapshot.HistoryEntry entry = history.get(index);
