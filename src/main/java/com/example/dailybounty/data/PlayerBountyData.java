@@ -320,24 +320,9 @@ public final class PlayerBountyData {
 
     public void reset(
             BountyConfig config, long timeOfDay, long selectionSalt) {
-        dailyProgress.clear();
-        weeklyProgress.clear();
-        selectedDailyTaskIds.clear();
-        selectedWeeklyTaskIds.clear();
+        resetProfileState();
         lastDailyDate = currentDailyKey(config.settings, timeOfDay);
         lastWeeklyKey = currentWeeklyKey(config.settings, timeOfDay);
-        reputationTotal = 0;
-        dailyCompletedTotal = 0;
-        weeklyCompletedTotal = 0;
-        totalCompleted = 0;
-        challengeCompletedTotal = 0;
-        categoryCompletionCounts.clear();
-        claimHistory.clear();
-        bountyNotifyEnabled = true;
-        lastNotifiedDailyCycleKey = "";
-        lastNotifiedWeeklyCycleKey = "";
-        lastClaimableReminderMillis = 0;
-        bountyManualGranted = false;
 
         if (config.isPoolMode()) {
             selectedDailyCount = config.getDailySelectionCount();
@@ -361,11 +346,40 @@ public final class PlayerBountyData {
             reconcileMap(
                     weeklyProgress, selectedDefinitions(selectedWeeklyTaskIds, weeklyCandidates));
         } else {
-            selectedDailyCount = 0;
-            selectedWeeklyCount = 0;
             reconcileMap(dailyProgress, config.getDailyCandidates());
             reconcileMap(weeklyProgress, config.getWeeklyCandidates());
         }
+    }
+
+    /**
+     * Restores persistent profile fields to their pre-onboarding defaults.
+     * Identity bookkeeping in {@code playerId} and {@code lastKnownPlayerName}
+     * deliberately survives.
+     */
+    void resetProfileState() {
+        dailyProgress.clear();
+        weeklyProgress.clear();
+        selectedDailyTaskIds.clear();
+        selectedWeeklyTaskIds.clear();
+        lastDailyDate = "";
+        lastWeeklyKey = "";
+        selectedDailyCount = 0;
+        selectedWeeklyCount = 0;
+        dailyRerollCount = 0;
+        weeklyRerollCount = 0;
+        welcomeShown = false;
+        reputationTotal = 0;
+        dailyCompletedTotal = 0;
+        weeklyCompletedTotal = 0;
+        totalCompleted = 0;
+        challengeCompletedTotal = 0;
+        categoryCompletionCounts.clear();
+        claimHistory.clear();
+        bountyNotifyEnabled = true;
+        lastNotifiedDailyCycleKey = "";
+        lastNotifiedWeeklyCycleKey = "";
+        lastClaimableReminderMillis = 0;
+        bountyManualGranted = false;
     }
 
     public void reroll(

@@ -7,6 +7,7 @@ import com.example.dailybounty.data.BountyStateManager;
 import com.example.dailybounty.data.PlayerBountyData;
 import com.example.dailybounty.event.BountyNotificationTracker;
 import com.example.dailybounty.event.FishingProgressTracker;
+import com.example.dailybounty.event.InventoryProgressTracker;
 import com.example.dailybounty.event.TradeProgressTracker;
 import com.example.dailybounty.gui.BountyGuiService;
 import com.example.dailybounty.item.DailyBountyItems;
@@ -384,10 +385,11 @@ public final class BountyCommand {
                 source.getServer(), target.getUuid(), DailyBountyMod.getConfig());
         FishingProgressTracker.resetBaseline(target);
         TradeProgressTracker.resetBaseline(target);
+        InventoryProgressTracker.resetBaseline(target);
         state.saveNow(source.getServer());
-        source.sendFeedback(() -> TextUtil.success("已重置玩家 "
-                + target.getGameProfile().getName() + " 的全部悬赏数据。"), true);
-        target.sendMessage(TextUtil.info("你的全部悬赏数据已被管理员重置。"), false);
+        source.sendFeedback(() -> TextUtil.success("已重置 "
+                + target.getGameProfile().getName() + " 的全部悬赏档案。"), true);
+        target.sendMessage(TextUtil.info("你的全部悬赏档案已被管理员重置。"), false);
         return 1;
     }
 

@@ -131,7 +131,7 @@ Lifecycle rules:
 - reroll clears only requested period and increments its persistent nonce.
 - new cycle clears only that period and resets its nonce.
 - restart preserves NBT; in-memory tracker baselines restart on join.
-- reset clears most bounty state but currently does **not** zero reroll counts or `welcomeShown`. Treat this as a known semantic issue, not intended behavior unless explicitly decided.
+- reset restores the player's bounty profile to its pre-onboarding state, preserves identity bookkeeping, and immediately rebuilds current-cycle tasks with reroll nonce 0.
 
 Daily/weekly are Minecraft overworld `timeOfDay` periods, not real dates. Time commands can move cycle keys in either direction.
 
@@ -201,6 +201,7 @@ One Minecraft minor version per branch and per exact JAR. There is no multi-vers
 - Any task-system change must consider both daily and weekly selection/progress.
 - Any selection change must consider v3 category slots, v2 quotas, legacy fixed mode, deterministic seed, nonce and candidate shortages.
 - Modifying PersistentState/NBT requires old-world compatibility, missing fields and a migration/round-trip test.
+- `/bounty reset` represents a full reset of the player's bounty profile; every new persistent player field must explicitly define RESET, PRESERVE, or RECOMPUTE semantics.
 - `reload` is not `reroll`; it must retain compatible selection/progress in the same cycle.
 - All claims, submissions, editor writes and permissions must be checked on the server.
 - GUI must not be the sole business implementation; commands and legacy fallback stay usable.
@@ -254,7 +255,7 @@ There are currently no automated test sources (`test NO-SOURCE`). Add regression
 
 - Custom GUI history pagination skip/empty-tail bug was fixed for the 1.0.2 stability phase on canonical `mc/1.21.7`; release/port status remains branch-specific.
 - Editor save reliability was fixed for the 1.0.2 stability phase on canonical `mc/1.21.7`: validated same-directory temp, unique backup, atomic move with recoverable fallback, and rollback/reload on failure. A hard process/filesystem crash during the non-atomic fallback still requires manual recovery from the retained backup.
-- Reset leaves reroll nonce/welcome state.
+- Comprehensive reset semantics were fixed for the 1.0.2 stability phase on canonical `mc/1.21.7`; release/port status remains branch-specific.
 - Current root is a Git-less 1.21.4 export; canonical history/CI lived in a sibling clone.
 - Documentation/release matrix drifts across GitHub, CurseForge and MC 百科.
 - Advanced task types, GUI/editor combinations and dedicated multiplayer have incomplete granular test evidence.

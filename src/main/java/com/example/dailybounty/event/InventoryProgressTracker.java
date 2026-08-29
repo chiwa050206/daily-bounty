@@ -38,6 +38,10 @@ public final class InventoryProgressTracker {
     private InventoryProgressTracker() {
     }
 
+    public static void resetBaseline(ServerPlayerEntity player) {
+        SNAPSHOTS.put(player.getUuid(), createSnapshot(player));
+    }
+
     public static void register() {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             ServerPlayerEntity player = handler.getPlayer();
@@ -62,7 +66,7 @@ public final class InventoryProgressTracker {
             if (saveData) {
                 state.saveNow(server);
             }
-            SNAPSHOTS.put(player.getUuid(), createSnapshot(player));
+            resetBaseline(player);
         });
         ServerPlayConnectionEvents.DISCONNECT.register(
                 (handler, server) -> SNAPSHOTS.remove(handler.getPlayer().getUuid()));

@@ -102,7 +102,7 @@ com.example.dailybounty
 
 - 自定义 GUI 历史分页步长错误已于 2026-08-29 在 canonical `mc/1.21.7` 作为 1.0.2 稳定性阶段修复，尚未发布。
 - Editor 保存可靠性已于 2026-08-29 在 canonical `mc/1.21.7` 修复：validated temp、唯一备份、原子替换/fallback 与失败回滚已接入，尚未发布。
-- `reset` 没有清零 daily/weekly reroll nonce，也不重置 `welcomeShown`。
+- `/bounty reset` 的完整档案语义已于 2026-08-29 在 canonical `mc/1.21.7` 修复：nonce、welcome、成长、通知和手册首发资格均重置，身份 bookkeeping 保留，尚未发布。
 - `collect_item`、`craft_item` 有真实入口但明确为 experimental，存在轮询/可利用语义限制。
 - 当前开发运行目录仍是 schema v2，只包含 kill/mine，不能代表新安装的 v3 默认体验。
 
@@ -210,7 +210,25 @@ com.example.dailybounty
 - reload：不清声望/历史/nonce；保留兼容选择与进度，清除配置中已消失/失效任务；重建 fishing/trade baseline。
 - reroll：只清指定周期选择和进度并增加对应 nonce；另一周期与长期统计不动。
 - new daily/weekly cycle：只清对应周期，nonce 归零。
-- reset：清两周期选择/进度、声望/统计/历史、notify 状态、提醒时间、manualGranted；但源码没有清 daily/weekly reroll count、`welcomeShown` 和最近玩家名。这与“全部重置”的用户文案不完全一致。
+- reset：恢复到首次使用前的玩家悬赏档案；先清空全部任务/成长/onboarding/通知状态及 daily/weekly nonce，再以 nonce 0、当前世界周期和当前 config 立即重建任务选择与零进度。UUID 和最近玩家名作为身份 bookkeeping 保留。
+
+Reset 字段规则（2026-08-29，canonical `mc/1.21.7`）：
+
+| Persistent field | Semantics | Reset 后状态 |
+| --- | --- | --- |
+| `PlayerId`、`LastKnownPlayerName` | PRESERVE | UUID 与现有最近玩家名不变 |
+| daily/weekly cycle key | RECOMPUTE | 按当前主世界 `timeOfDay` 与 config refresh settings 计算 |
+| selected count、selected task IDs | RECOMPUTE | pool 模式使用当前 config count，以 nonce 0 确定性抽取；legacy count 为 0、任务来自固定列表 |
+| daily/weekly progress map | RESET + RECOMPUTE | 旧 `TaskId/Progress/Completed/Claimed/LastNotifiedMilestone` 全部删除，为重建后的当前任务生成零进度 |
+| daily/weekly reroll count | RESET | `0`；不修改世界 `SelectionSalt`，因此同 UUID/周期可能重新得到原默认选择 |
+| reputation、daily/weekly/total/challenge completion totals | RESET | `0` |
+| 11 个 category completion counts | RESET | 全部 `0`/空 map |
+| claim history 及其 display snapshot 字段 | RESET | 空列表 |
+| `BountyNotifyEnabled` | RESET | 产品默认 `true` |
+| notified daily/weekly cycle keys | RESET → lifecycle RECOMPUTE | 先为空；notification JOIN/periodic lifecycle 同步到当前周期，不制造伪刷新 |
+| claimable reminder timestamp | RESET | `0`，旧 cooldown 不再影响新档案 |
+| `WelcomeShown` | RESET | `false`；当前 tick 不强弹，下一次 JOIN 按原 onboarding 流程显示一次 |
+| `BountyManualGranted` | RESET | `false`；下一次 JOIN 有手册则只重新标记，无手册才 `offerOrDrop` |
 
 旧世界兼容通过“缺字段默认 0/false/空值”、缺 `SelectionSalt` 时生成新 salt、逐玩家 catch 并跳过坏记录实现；没有显式数据版本号或 DataFixer。
 
@@ -241,7 +259,7 @@ com.example.dailybounty
 - 1.21.4 当前分支加入 `ItemGroups.TOOLS`；1.21.1 分支也保留此注册。
 - 右键服务端调用 `BountyGuiService.open`，物品不消耗。
 - 首次玩家 JOIN 时，如果 `bountyManualGranted` 为 false：背包没有则 `offerOrDrop` 一本，然后标记已发；已有则只标记，避免自动重复。
-- `reset` 把 granted 标记清 false，但不会在当前 tick 立即补发；下一次 JOIN 会检查。若原手册仍在，不会重复给。
+- `reset` 把 granted 和 welcome 标记清 false，但不会在当前 tick 立即补发/弹 welcome；下一次 JOIN 会检查。若原手册仍在，只重新标记而不会重复给；不存在时恢复首次 `offerOrDrop`。
 - `/bounty givebook` 要求 permission level 2，只给执行命令的玩家；它不受首次发放标记限制。
 - 有工作台配方：纸 3、皮革 2、铁锭 2、绿宝石 1。
 - item definition、model、texture、双语 lang 均存在。
@@ -393,6 +411,14 @@ com.example.dailybounty
 
 ## 18. Build / Test Status
 
+### 2026-08-29 Reset 语义修复（canonical `mc/1.21.7`）
+
+- 执行者：Codex；日期：2026-08-29（Asia/Hong_Kong）。
+- 一次性 Gradle runtime harness 从包含 selection/progress/completed/claimed/milestone、nonce、成长统计、category、history、notify、welcome/manual 和 identity 的完整玩家 NBT 开始，直接验证纯 profile reset、重启 NBT round-trip 与全新玩家重复 reset；六组断言 PASS，harness 未纳入仓库。
+- welcome/manual 的下一次 JOIN 行为与防重复手册由现有 `InventoryProgressTracker` 分支逐项复核；reset 命令现在同时调用 fishing、trade、inventory/craft 三个 baseline reset。未接受 EULA、未进行真实在线管理员命令/多人交互测试。
+- `gradlew.bat clean build --stacktrace`：`BUILD SUCCESSFUL`；`compileTestJava/test NO-SOURCE`。仅有 `BountyEditorItem`、`BountyManualItem` 的两个既有 `appendTooltip` deprecation warning。
+- `gradlew.bat verifyModJar --stacktrace`：`BUILD SUCCESSFUL`。产物 `build/libs/daily-bounty-1.0.1-fabric-mc1.21.7.jar`，419,834 bytes，SHA-256 `AC6B628DD7352E928AD8BE6C60CB323520EFBEB8B48896D04C3023D107C57F93`；metadata 为 Mod `1.0.1`、Minecraft `>=1.21.7 <1.21.8`、main `com.example.dailybounty.DailyBountyMod`。
+
 ### 2026-08-29 Editor 保存可靠性修复（canonical `mc/1.21.7`）
 
 - 执行者：Codex；日期：2026-08-29（Asia/Hong_Kong）。
@@ -433,7 +459,7 @@ com.example.dailybounty
 
 1. **Custom GUI history pagination（已修复，未发布）**：原因为每页显示 5 条、offset 却按 6 条推进；2026-08-29 已在 canonical `mc/1.21.7` 统一使用 `HISTORY_PAGE_SIZE = 5` 计算页数、offset 和 end。0/1/5/6/10/11/49/50 条历史的计算回归通过，无重复、无跳过、无空尾页。
 2. **Editor write safety（已修复，未发布）**：2026-08-29 已改为内存序列化 → 同目录唯一 temp → strict candidate 复读/loader 校验 → 唯一备份 → atomic replace（不支持时可恢复 fallback）→ strict reload/reconcile/baseline rebuild。replace 或 reload 后处理失败会恢复备份并重新加载旧配置；rollback 失败明确报 ERROR 和备份路径。硬崩溃无法触发自动 rollback，非原子 fallback 的 move 窗口仍需依赖保留备份人工恢复。
-3. **Reset semantics**：`reset` 不清 reroll nonce 和 welcome flag，与“全部悬赏数据”提示不完全一致。
+3. **Reset semantics（已修复，未发布）**：2026-08-29 已统一为“恢复首次使用前档案”。清空两周期旧任务/progress、nonce、成长统计/历史、notify/cooldown、welcome/manual flag；保留 UUID/最近玩家名，并以当前周期/config 和 nonce 0 立即重建任务。命令同时重建 fishing、trade、inventory/craft baseline 并 `saveNow`。
 4. **Editor validation drift**：tag target 被误警告；fishing warning 接受 `any` 而 loader 会在 candidate 阶段拒绝；未来 schema `>=3` 有未知字段丢失风险。
 5. **Workspace provenance**：当前根无 `.git`，缺少 CI 文件且 build 校验弱于 canonical branch；误在该导出副本发布会绕过仓库治理。
 6. **Dev config drift**：`run/config` 仍是 v2 kill/mine，不能覆盖 v3 默认七类型和编辑器测试。
@@ -501,7 +527,7 @@ com.example.dailybounty
 1. 已于 2026-08-29 在 canonical `mc/1.21.7` 修正 custom GUI 历史分页；由于工程无测试源和测试依赖，本轮保持最小实现修改，并完成 0、1、5、6、10、11、49、50 条计算回归。
 2. 已于 2026-08-29 将 editor 保存改为同目录唯一临时文件 + loader 校验 + 唯一备份 + 原子替换/fallback + 失败回滚；缺失 pool 会在 candidate 复读后因任务被 loader 拒绝而阻止替换 live 配置。
 3. 完成七种稳定任务、GUI 全页、editor、v3/v2/legacy、dedicated multiplayer 的可复现验收，记录版本、测试人和结果。
-4. 明确 reset 是否应清 nonce/welcome；让实现、命令文案和文档一致。
+4. 已于 2026-08-29 统一 reset 为完整玩家悬赏档案重置，清 nonce/welcome/manual/通知与成长状态，保留身份 bookkeeping，并补齐 inventory/craft baseline。
 5. 恢复单一 canonical Git 工作区：决定 1.21.6 的推送/删除策略，决定是否将 1.21.7 合入 main 或继续以 1.21.4 为发布线，并禁止从无 Git 导出副本发布。
 6. 同步 MC 百科、CurseForge、GitHub 文档/文件矩阵、环境与 license metadata。
 
