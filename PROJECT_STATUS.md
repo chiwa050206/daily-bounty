@@ -1,6 +1,6 @@
 # Daily Bounty Project Status
 
-> 调查日期：2026-08-28（Asia/Hong_Kong）  
+> 调查日期：2026-08-28；Release Candidate 验收更新：2026-08-29（Asia/Hong_Kong）
 > 调查原则：当前工作区源码优先，其次为相邻 Git 克隆、构建配置、测试记录和外部发布页。  
 > 本文是状态快照，不代表本轮修复了任何已发现问题。
 
@@ -8,7 +8,7 @@
 
 Daily Bounty / 每日悬赏（Mod ID `daily_bounty`）是一个 Fabric 客户端 + 服务端 Mod。它提供玩家独立的每日/每周任务、进度、手动领取、物品/XP 奖励、声望等级、统计、历史、提醒、自定义玩家 GUI、箱子式 fallback、聊天栏命令，以及管理员专用的游戏内配置编辑器。
 
-当前代码不是原型壳：配置加载、抽取、事件推进、完成、领取、奖励、历史和世界保存均存在完整服务端调用链。核心功能已经公开发布为 1.0.1；但高级任务类型、完整 GUI/编辑器矩阵、旧 schema 和独立多人服务器仍缺少与代码规模相称的可复现测试证据。
+当前代码不是原型壳：配置加载、抽取、事件推进、完成、领取、奖励、历史和世界保存均存在完整服务端调用链。核心功能已经公开发布为 1.0.1；2026-08-29 的 1.21.7 RC 验收补齐了七种稳定任务、完整客户端功能、v3/v2/legacy 与单玩家 dedicated server 证据，仍缺双客户端同时在线的数据隔离/管理员操作及正式多人性能证据。
 
 本次调查未修改业务代码，只新增 `PROJECT_STATUS.md` 和 `AGENTS.md`。
 
@@ -91,12 +91,10 @@ com.example.dailybounty
 
 ### 🟡 已实现但未充分测试
 
-- `harvest_crop`、`submit_item`、`fishing`、`explore_biome`、`villager_trade` 的保留人工清单尚未标记完成。
-- 自定义 GUI 全页面、缩放/小窗口/滚动、断线/死亡/切维度交互。
-- 编辑器任务和奖励池的完整增删改、其它 Mod 注册项、schema v3 写回与恢复流程。
-- schema v3/v2/legacy、direct rewards、root/profile fallback 的组合矩阵。
-- 独立多人服务器；外部发布页也承认未完整验证。
-- 1.21.5、1.21.7 虽有成功构建，但没有正式发布验收记录；1.21.6 本轮未构建。
+- 双客户端同时在线的数据隔离、leaderboard 与目标管理员 reset/reroll 尚未实测。
+- 多玩家规模下 polling tracker 和大注册表 Editor selector 的性能尚未基准。
+- 其它 Mod/数据包注册项组合仍依赖具体整合包环境；原版 1.21.7 selector 与客户端矩阵已人工通过。
+- 1.21.5、1.21.6 不属于本轮 RC 验收范围。
 
 ### ⚠️ 部分实现 / 存在风险
 
@@ -120,11 +118,11 @@ com.example.dailybounty
 | --- | --- | --- | --- | --- |
 | `kill_entity` | ✅ 实现；核心人工记录通过 | `ServerLivingEntityEvents.AFTER_DEATH` → `TaskService.onEntityKilled` | 精确 entity ID、entity tag、虚拟 `#minecraft:hostile`；每次 +1 | attacker 必须解析为玩家；默认不追踪宠物等间接归属 |
 | `mine_block` | ✅ 实现；核心人工记录通过 | `PlayerBlockBreakEvents.AFTER` → `onBlockMined` | 精确 block ID 或 block tag；每次成功破坏 +1 | 不区分工具/掉落/游戏模式 |
-| `harvest_crop` | 🟡 实现，专项人工项未勾选 | 同一 block break 事件 → `onCropHarvested` | 8 个精确原版目标；成熟四类作物、瓜果、非根部甘蔗/竹子；每块 +1 | 不支持 tag/Mod 作物；不记录是否玩家刚种下 |
-| `submit_item` | 🟡 实现，专项人工项未勾选 | 命令/GUI → `TaskService.submit/submitAll` | 精确 item ID；按背包实际扣除量增加，可部分提交 | 不支持 tag；同 ID 不区分组件/NBT；不监听拾取 |
-| `fishing` | 🟡 实现，专项人工项未勾选 | 每 20 tick 采样 `Stats.FISH_CAUGHT` | 仅 `#minecraft:fishes`；统计增量 | 不区分鱼种，不统计宝藏/垃圾；登录/reload/reset/reroll 建 baseline |
-| `explore_biome` | 🟡 实现，专项人工项未勾选 | 每 100 tick 采样玩家当前 biome | 精确动态 biome ID；匹配时 +1 | 无 tag/集合/结构/距离；amount > 1 会因继续停留重复累加 |
-| `villager_trade` | 🟡 实现，专项人工项未勾选 | 每 20 tick 采样 `Stats.TRADED_WITH_VILLAGER` | 仅 `target: "any"`；按统计增量 | 无 profession、物品、价格、等级过滤；baseline 不补历史 |
+| `harvest_crop` | ✅ 维护者 1.21.7 RC 人工通过 | 同一 block break 事件 → `onCropHarvested` | 8 个精确原版目标；成熟四类作物、瓜果、非根部甘蔗/竹子；每块 +1 | 不支持 tag/Mod 作物；不记录是否玩家刚种下 |
+| `submit_item` | ✅ 维护者 1.21.7 RC 人工通过 | 命令/GUI → `TaskService.submit/submitAll` | 精确 item ID；按背包实际扣除量增加，可部分提交 | 不支持 tag；同 ID 不区分组件/NBT；不监听拾取 |
+| `fishing` | ✅ 维护者 1.21.7 RC 人工通过 | 每 20 tick 采样 `Stats.FISH_CAUGHT` | 仅 `#minecraft:fishes`；统计增量 | 不区分鱼种，不统计宝藏/垃圾；登录/reload/reset/reroll 建 baseline |
+| `explore_biome` | ✅ 维护者 1.21.7 RC 人工通过 | 每 100 tick 采样玩家当前 biome | 精确动态 biome ID；匹配时 +1 | 无 tag/集合/结构/距离；amount > 1 会因继续停留重复累加 |
+| `villager_trade` | ✅ 维护者 1.21.7 RC 人工通过 | 每 20 tick 采样 `Stats.TRADED_WITH_VILLAGER` | 仅 `target: "any"`；按统计增量 | 无 profession、物品、价格、等级过滤；baseline 不补历史 |
 | `collect_item` | ⚠️ Experimental | 每秒比较背包各 item 总数 | 精确 item ID 或 item tag；正增量推进 | 丢弃后捡回可再次计数；不在默认配置 |
 | `craft_item` | ⚠️ Experimental | 每秒采样 `Stats.CRAFTED` | 精确 item ID 或 item tag | 依赖原版统计；不在默认配置、无端到端验收 |
 
@@ -242,6 +240,8 @@ Reset 字段规则（2026-08-29，canonical `mc/1.21.7`）：
 
 已修复（2026-08-29，canonical `mc/1.21.7`）：自定义历史页现在用同一个 5 条页容量常量计算页数、offset 和 end，不再跳记录或产生空尾页。命令历史（8 条/页）和 legacy 历史（8 条/页）不存在此错误，本轮未修改。
 
+1.21.7 RC 人工验收：项目维护者确认全部需要客户端的功能无问题；Codex 另在匹配客户端连接 dedicated server 时实际打开全部十个页面，在约 685×415 小窗口检查滚动/空状态/详情/刷新/notify，右键 Manual 打开 GUI，并回归 legacy menu 与 board。history 0/1/5/6/10+、GUI scale、长标题和完整交互矩阵以维护者人工结论为证。
+
 ### 9x6 fallback
 
 - `/bounty menu` 直接打开 `GENERIC_9X6` 服务端 Container。
@@ -282,6 +282,8 @@ Reset 字段规则（2026-08-29，canonical `mc/1.21.7`）：
 - candidate 通过后创建 `backups/tasks_yyyyMMdd_HHmmss_SSS_<unique>.json`。优先以 `ATOMIC_MOVE + REPLACE_EXISTING` 安装；文件系统不支持时明确记录 warning，并使用保留旧备份的非原子 move fallback。
 - 安装后使用不回退内建默认的 strict reload，再 reconcile 所有玩家、同步通知周期并重建 fishing/trade baseline。replace 或后续 reload/reconcile 失败会从备份恢复正式文件，并再次 strict reload 旧配置；rollback 本身失败会记录 ERROR、向管理员显示备份绝对路径并要求人工恢复。
 - 小窗口尺寸、多个独立滚动区、输入框布局都有代码，但发布清单中的 GUI scale/小窗口验收未勾选。
+
+1.21.7 RC 人工验收：维护者确认 Editor 权限、daily/weekly CRUD/clear、七种 target selector、root/active-profile reward pools、item/XP、invalid candidate、快速连续唯一备份、保存后 restart 和普通玩家回归均无问题；既有六组故障注入 harness 继续作为事务失败路径证据。
 
 编辑器风险：
 
@@ -411,6 +413,20 @@ Reset 字段规则（2026-08-29，canonical `mc/1.21.7`）：
 
 ## 18. Build / Test Status
 
+### 2026-08-29 Minecraft 1.21.7 Release Candidate 系统验收
+
+- 执行者：Codex（canonical 基线、构建、dedicated server、配置/日志/持久化）与项目维护者（全部客户端依赖功能）；日期：2026-08-29（Asia/Hong_Kong）。
+- baseline `clean build` 与 `verifyModJar` 均 success；首次 artifact 为 419,834 bytes，SHA-256 `AC6B628DD7352E928AD8BE6C60CB323520EFBEB8B48896D04C3023D107C57F93`。
+- 新安装真实生成 schema v3：45 daily、21 weekly、6/3、3 rewardProfiles、14 root pools、七种稳定 task type。
+- dedicated server 真实进入 `Done`，匹配客户端 Player474 JOIN；服务端 NBT inventory 证实首次一本 Manual，custom GUI 十页、notify、Manual 右键、legacy menu 和 board 有实际交互证据。维护者随后确认全部需要客户端的验收项无问题。
+- 发现 P1：1.21.7 不再接受旧 recipe ingredient object。最小修复为 ingredient 字符串格式，提交 `46e0dc0`；修复前 1407 recipes + parse ERROR，修复后 1408 recipes 且无该 ERROR。
+- v2 隔离 fixture 以 `task-pool mode: 2 daily candidates, 1 weekly candidates` 进入 `Done`；legacy fixture 以 `legacy fixed-task mode: 1/1` 进入 `Done`，两者均未被自动改写。一次错误 v2 fixture 的 weekday 数字被 loader 正确拒绝并安全回退，修正为 `MONDAY` 后通过。
+- v3 世界 `run/world/data/daily_bounty.dat` 为 744 bytes、SHA-256 `8C075AF7473A765E7AC72E34A4C7904935B72ECF581FD924B43C19CBFE4C04A6`；正常停服、恢复隔离目录、重启、再停服后哈希不变且无读取错误。
+- 最终 `clean build`：`BUILD SUCCESSFUL`（`test NO-SOURCE`，仅两个既有 tooltip deprecation warnings）；`verifyModJar`：`BUILD SUCCESSFUL`。RC JAR 为 `build/libs/daily-bounty-1.0.1-fabric-mc1.21.7.jar`，419,818 bytes，SHA-256 `FF1E450E2479D25F45C7F2BC9F6E4448DA97A519B225CB9D1AE79108D6310932`，metadata 为 Mod 1.0.1、Minecraft `>=1.21.7 <1.21.8`、main `com.example.dailybounty.DailyBountyMod`。
+- 验收文档统计：`MANUAL_TEST.md` 46/58 checked；`RELEASE_CHECKLIST.md` 36/126 checked。
+- post-fix v3、有效 v2、legacy 最终日志无新的 Daily Bounty ERROR。offline mode、JDK 25 native/Unsafe、首次无 EULA/properties 和并发 Loom 共享日志锁均为本地验收环境 warning/error，不是 gameplay failure。
+- integrated server 未单独建立；双客户端同时在线的数据隔离、leaderboard 和目标 admin reset/reroll 仍为 `UNVERIFIED`，不得据单玩家结果宣称多人性能全部通过。
+
 ### 2026-08-29 Reset 语义修复（canonical `mc/1.21.7`）
 
 - 执行者：Codex；日期：2026-08-29（Asia/Hong_Kong）。
@@ -460,11 +476,11 @@ Reset 字段规则（2026-08-29，canonical `mc/1.21.7`）：
 1. **Custom GUI history pagination（已修复，未发布）**：原因为每页显示 5 条、offset 却按 6 条推进；2026-08-29 已在 canonical `mc/1.21.7` 统一使用 `HISTORY_PAGE_SIZE = 5` 计算页数、offset 和 end。0/1/5/6/10/11/49/50 条历史的计算回归通过，无重复、无跳过、无空尾页。
 2. **Editor write safety（已修复，未发布）**：2026-08-29 已改为内存序列化 → 同目录唯一 temp → strict candidate 复读/loader 校验 → 唯一备份 → atomic replace（不支持时可恢复 fallback）→ strict reload/reconcile/baseline rebuild。replace 或 reload 后处理失败会恢复备份并重新加载旧配置；rollback 失败明确报 ERROR 和备份路径。硬崩溃无法触发自动 rollback，非原子 fallback 的 move 窗口仍需依赖保留备份人工恢复。
 3. **Reset semantics（已修复，未发布）**：2026-08-29 已统一为“恢复首次使用前档案”。清空两周期旧任务/progress、nonce、成长统计/历史、notify/cooldown、welcome/manual flag；保留 UUID/最近玩家名，并以当前周期/config 和 nonce 0 立即重建任务。命令同时重建 fishing、trade、inventory/craft baseline 并 `saveNow`。
-4. **Editor validation drift**：tag target 被误警告；fishing warning 接受 `any` 而 loader 会在 candidate 阶段拒绝；未来 schema `>=3` 有未知字段丢失风险。
-5. **Workspace provenance**：当前根无 `.git`，缺少 CI 文件且 build 校验弱于 canonical branch；误在该导出副本发布会绕过仓库治理。
-6. **Dev config drift**：`run/config` 仍是 v2 kill/mine，不能覆盖 v3 默认七类型和编辑器测试。
+4. **Manual recipe（已修复，未发布）**：1.21.7 将 shaped recipe ingredient 改为字符串/标签格式；旧 `{ "item": ... }` 使配方被拒绝。提交 `46e0dc0` 已改为字符串，实际数据包加载从 1407 recipes + ERROR 回归为 1408 recipes、无 ERROR，维护者确认工作台制作正常。
+5. **Editor validation drift**：tag target 被误警告；fishing warning 接受 `any` 而 loader 会在 candidate 阶段拒绝；未来 schema `>=3` 有未知字段丢失风险。
+6. **Workspace provenance**：无 Git 导出副本仍存在；发布必须使用 canonical `E:\minecraft mod\daily-bounty`，本轮已遵守。
 7. **World-time discontinuity**：`/time set` 回拨/快进可触发周期 key 改变和任务清理。
-8. **Dedicated multiplayer**：外部页面与未勾选清单均表示未完整验证。
+8. **双玩家验收缺口**：单玩家 dedicated server 已通过；双客户端同时在线的数据隔离、leaderboard、目标 admin reset/reroll 与多人性能仍未验证。
 
 ## 20. Technical Debt
 
@@ -506,14 +522,14 @@ Reset 字段规则（2026-08-29，canonical `mc/1.21.7`）：
 
 ## 22. Release State
 
-**最接近：Beta（已经以 Stable 1.0.1 名义发布，核心可视为稳定）。**
+**Release Candidate / Stable candidate；针对进入 1.0.2 / Minecraft 1.21.7 正式发布准备阶段为 GO。**
 
 理由：
 
-- 正面证据：核心 kill/mine/领取/持久化/世界时间已有人测记录；1.21.1/1.21.4 有正式产物；1.21.4/1.21.7 本轮构建与 verify 成功；服务端权威边界合理。
-- 限制证据：无自动化测试；14/72 manual 项、25/113 release 项被勾选；高级七类型、GUI、编辑器、旧 schema 和独立多人矩阵未充分验收；custom history 与 editor 保存可靠性修复均尚未发布，非原子 fallback 仍有硬崩溃窗口。
-
-因此它明显高于 MVP/Alpha，但在“整个 1.x 产品面均稳定”之前仍更像 Beta。若只评价已公开承诺的核心路径，可称 Stable core。
+- 七种稳定任务、完整客户端 GUI/Manual/Editor、生命周期、reward resolution 与 v3/v2/legacy 已由维护者人工确认；Codex 补充了 canonical 构建、单玩家 dedicated JOIN、真实 v3 新安装、隔离兼容启动、日志和持久化证据。
+- RC 中发现的唯一 P1（1.21.7 Manual recipe 格式）已最小修复、独立提交并通过 build/verify/数据包加载与维护者实际制作回归。
+- 服务端权威边界、recoverable editor save、comprehensive reset、history pagination 和 1.21.7 recipe 修复均在本 RC 分支；最终 artifact 的 SHA-256 已记录在 Build / Test Status。
+- 限制：没有自动化 test sources；integrated server 未单独复测；双客户端同时在线的数据隔离、leaderboard、目标 admin 操作和多人性能仍为 UNVERIFIED。因此 GO 仅表示可以进入正式发布准备（最终版本号/metadata/发布操作阶段），不是对所有多人规模的无限保证。
 
 ## 23. Recommended Next Steps
 

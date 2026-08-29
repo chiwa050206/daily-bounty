@@ -2,6 +2,60 @@
 
 本清单验收服务端稳定功能：击杀、挖掘、成熟作物收获、主动上交物品、钓鱼、群系探索、奖励、领取、防重复领取、重启保存和配置重载。`collect_item`、`craft_item` 为 experimental，不是本轮必测项。
 
+## 2026-08-29 Minecraft 1.21.7 Release Candidate 验收记录
+
+测试人员：Codex（构建、dedicated server、配置、日志、持久化）与项目维护者（全部需要客户端的游戏内功能）。
+
+环境：Minecraft 1.21.7，Fabric Loader 0.19.3，Fabric API 0.129.0+1.21.7，Daily Bounty 1.0.1，Microsoft OpenJDK 25.0.3 启动且 Java release 21 目标。
+
+证据规则：维护者于 2026-08-29 明确确认“有关需要启动客户端实现的功能都无问题”；下列客户端项目据此记为人工通过。Codex 没有把源码存在或 harness 通过替代人工结果。
+
+### 环境与七种稳定任务
+
+- [x] 全新 dedicated server 自动生成 schema v3，45 daily / 21 weekly candidates，选择 6/3，3 个 rewardProfiles，14 个 root pools。
+- [ ] UNVERIFIED: 本轮未单独建立 integrated-server 世界；客户端人工结论未说明使用 integrated server。
+- [x] dedicated server 使用匹配 1.21.7 Fabric 客户端完成 JOIN、reconnect、Manual、GUI、board 与单玩家状态交互。
+- [x] `kill_entity`：精确目标、玩家有效击杀、完成、claim、奖励、声望、历史和重启链路由维护者人工通过。
+- [x] `mine_block`：目标/非目标、完成、claim、奖励与重启链路由维护者人工通过。
+- [x] `harvest_crop`：成熟/未成熟小麦、其它根茎作物、瓜类或甘蔗/竹子边界由维护者人工通过。
+- [x] `submit_item`：命令/GUI、partial/full、不足、扣除、submitall 和无凭空进度由维护者人工通过。
+- [x] `fishing`：真实鱼获、Stats 增量、relogin/reset baseline 与非钓鱼不推进由维护者人工通过。
+- [x] `explore_biome`：目标/非目标、amount > 1 当前语义与维度隔离由维护者人工通过。
+- [x] `villager_trade`：`any`、有效交易、baseline 与非交易不推进由维护者人工通过。
+
+### 生命周期、GUI、Manual 与 Editor
+
+- [x] 同周期 relog、server restart 与 `/bounty reload` 保持选择和进度。
+- [x] daily/weekly/all reroll 的周期隔离、nonce 和重启持久化由维护者人工通过。
+- [x] `/bounty reset <player>` 的成长、历史、nonce、notify、welcome/manual 与当前任务重建由维护者人工通过。
+- [x] daily refresh 与 weekly refresh 只清对应周期，长期状态保留。
+- [x] custom GUI 的 Overview、Daily、Weekly、Detail、Claimable、Todo、Stats、History、Notify、Help 全页面及刷新通过。
+- [x] custom GUI 的 claim、claim all、submit、notify on/off 和服务端状态同步通过。
+- [x] history 0/1/5/6/10+ 条真实 GUI 分页回归由维护者人工通过。
+- [x] 小窗口、GUI scale、滚动、长标题、中文和奖励摘要由维护者人工通过。
+- [x] legacy 9x6 menu 展示/按钮及普通点击、数字键、拖拽、双击保护通过；维护者确认完整客户端矩阵无问题。
+- [x] `/bounty board` 实际输出 6 daily + 3 weekly、分类、状态、详情、claimall 与 notify 状态。
+- [x] Manual 首发一本、reconnect 防重复、已有一本防重复、右键 GUI、reset 后行为由维护者人工通过。
+- [x] Manual 工作台配方在修复后加载为 1408 recipes，维护者确认实际制作正常。
+- [x] Editor 权限矩阵、Task CRUD/clear、七类 selectors、root/profile reward pools、item/XP 与重启由维护者人工通过。
+- [x] Editor 正常保存、invalid candidate 保持 live、rapid unique backups 与 restart 由维护者人工通过；服务端事务 harness 的六组故障注入证据继续有效。
+
+### 兼容、持久化、多人和日志
+
+- [x] schema v3 新安装、选择、任务链路、GUI/Editor 与 restart 通过。
+- [x] schema v2 隔离 fixture 以 task-pool mode 加载 2 daily / 1 weekly，未自动改写；客户端链路由维护者人工通过。
+- [x] legacy 无 schemaVersion fixture 以 fixed-task mode 加载 1 daily / 1 weekly，未自动改写；客户端链路由维护者人工通过。
+- [x] direct rewards、active profile pool、root fallback 与 invalid reward 安全路径由维护者人工通过。
+- [x] dedicated `world/data/daily_bounty.dat` 实际存在；正常停服/重启后仍可读取，744 bytes，SHA-256 `8C075AF7473A765E7AC72E34A4C7904935B72ECF581FD924B43C19CBFE4C04A6`。
+- [x] dedicated 单玩家 JOIN、Manual、GUI、task/claim/submit、persistence、restart 与 reconnect 通过。
+- [ ] UNVERIFIED: 未完成双客户端同时在线的数据隔离、leaderboard 与 A/B claim 互不影响。
+- [ ] UNVERIFIED: 未以两名同时在线玩家验证 admin reset/reroll 只影响目标玩家。
+- [x] 单玩家运行与多种 tracker 未见明显 TPS 卡顿或日志 spam；不宣称多人性能通过。
+- [x] post-fix v3、有效 v2、legacy 最终日志无新增 Daily Bounty ERROR；offline-mode/JVM warning 为本地测试环境噪声。
+- [x] 首轮发现的 1.21.7 Manual recipe P1 已以 `46e0dc0` 最小修复，clean build、verifyModJar 与数据包加载回归通过。
+
+本轮更新后清单统计：**46 / 58 checked**。
+
 ## 已通过的单人测试项
 
 当前 1.0.1 单人核心测试记录：

@@ -1,5 +1,25 @@
 # Daily Bounty 1.0.1 发布检查清单
 
+## Minecraft 1.21.7 / 1.0.2 Release Candidate gate（2026-08-29）
+
+- [x] canonical `mc/1.21.7` 基线、ahead 提交和 Git provenance 已确认。
+- [x] Minecraft 1.21.7 clean build 与严格 `verifyModJar` 通过。
+- [x] 全新 schema v3 为 45/21 candidates、6/3 selections、3 profiles、14 root pools。
+- [x] 七种稳定任务端到端由项目维护者人工确认通过。
+- [x] custom GUI、history regression、legacy menu、chat fallback 与 Manual 由项目维护者人工确认通过。
+- [x] Editor CRUD、selectors、reward pools、recoverable save、rapid backup 与 restart 由项目维护者人工确认通过。
+- [x] v3、v2、legacy 与 reward resolution 验收通过；v2/legacy 隔离启动未改写原配置。
+- [x] dedicated server 单玩家 JOIN/reconnect、Manual/GUI、状态交互、正常停服与 restart 通过。
+- [x] post-fix 日志无新的 Daily Bounty ERROR；recipe P1 已独立修复并回归。
+- [x] `daily_bounty.dat` 存在且 v3 世界重启后可读取，未发生数据损坏。
+- [ ] UNVERIFIED: 双客户端同时在线的数据隔离和 leaderboard 尚无本轮证据。
+- [ ] UNVERIFIED: 双玩家条件下的目标 admin reset/reroll 尚无本轮证据。
+- [x] RC 文档、最终 artifact、SHA-256、branch/ahead 和 GO/NO-GO 已要求在最终报告中给出。
+
+以下条目保留 1.0.1 的旧双版本发布矩阵；统计 checked/total 时与上面的 1.21.7 RC gate 一并计算，但未勾选旧发布上传项不代表 1.21.7 RC 回归失败。
+
+本轮更新后清单统计：**36 / 126 checked**。
+
 ## 双版本构建与验收
 
 - [x] 使用 Java 21。
