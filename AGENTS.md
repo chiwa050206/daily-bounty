@@ -204,7 +204,7 @@ One Minecraft minor version per branch and per exact JAR. There is no multi-vers
 - `reload` is not `reroll`; it must retain compatible selection/progress in the same cycle.
 - All claims, submissions, editor writes and permissions must be checked on the server.
 - GUI must not be the sole business implementation; commands and legacy fallback stay usable.
-- Editor save must validate configuration before replacing the live file; prefer temp + validate + atomic move + recovery.
+- Editor save must validate the candidate before replacing the live configuration and preserve a recoverable previous configuration.
 - Do not change config schema or interpret a future schema as current without a migration design.
 - Do not remove v2/legacy or old NBT compatibility without an explicit migration plan.
 - Task IDs are persistent primary keys; renaming resets effective progress.
@@ -253,7 +253,7 @@ There are currently no automated test sources (`test NO-SOURCE`). Add regression
 # Known Risks
 
 - Custom GUI history pagination skip/empty-tail bug was fixed for the 1.0.2 stability phase on canonical `mc/1.21.7`; release/port status remains branch-specific.
-- Editor write path is not atomic and backup collision is possible.
+- Editor save reliability was fixed for the 1.0.2 stability phase on canonical `mc/1.21.7`: validated same-directory temp, unique backup, atomic move with recoverable fallback, and rollback/reload on failure. A hard process/filesystem crash during the non-atomic fallback still requires manual recovery from the retained backup.
 - Reset leaves reroll nonce/welcome state.
 - Current root is a Git-less 1.21.4 export; canonical history/CI lived in a sibling clone.
 - Documentation/release matrix drifts across GitHub, CurseForge and MC 百科.

@@ -13,8 +13,11 @@ import com.example.dailybounty.network.BountyEditorNetworking;
 import com.example.dailybounty.network.BountyGuiNetworking;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.minecraft.registry.DynamicRegistryManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
 
 /**
  * Daily Bounty's common entry point.
@@ -49,5 +52,16 @@ public final class DailyBountyMod implements ModInitializer {
 
     public static void reloadConfig() {
         config = BountyConfig.load();
+    }
+
+    /**
+     * Reloads the live file without fallback and publishes it only after
+     * static and runtime registry validation complete.
+     */
+    public static void reloadConfigStrict(DynamicRegistryManager registryManager)
+            throws IOException {
+        BountyConfig loaded = BountyConfig.readValidated(BountyConfig.getPath());
+        loaded.bindRuntimeRegistries(registryManager);
+        config = loaded;
     }
 }

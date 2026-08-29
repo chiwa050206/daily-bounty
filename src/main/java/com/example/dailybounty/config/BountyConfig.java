@@ -82,12 +82,8 @@ public final class BountyConfig {
             return defaults;
         }
 
-        try (Reader reader = Files.newBufferedReader(CONFIG_PATH, StandardCharsets.UTF_8)) {
-            BountyConfig loaded = GSON.fromJson(reader, BountyConfig.class);
-            if (loaded == null) {
-                throw new IllegalArgumentException("JSON root must be an object");
-            }
-            loaded.normalizeAndValidate();
+        try {
+            BountyConfig loaded = readValidated(CONFIG_PATH);
             DailyBountyMod.LOGGER.info(
                     "Loaded bounty config in {} mode: {} daily candidates, {} weekly candidates",
                     loaded.poolMode ? "task-pool" : "legacy fixed-task",
@@ -99,6 +95,21 @@ public final class BountyConfig {
                     "Could not load {}. The server will use built-in schema v3 defaults.",
                     CONFIG_PATH, exception);
             return createDefault();
+        }
+    }
+
+    /**
+     * Reads and validates one config path without falling back to defaults.
+     * Editor persistence uses this before replacing the live configuration.
+     */
+    public static BountyConfig readValidated(Path path) throws IOException {
+        try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+            BountyConfig loaded = GSON.fromJson(reader, BountyConfig.class);
+            if (loaded == null) {
+                throw new IllegalArgumentException("JSON root must be an object");
+            }
+            loaded.normalizeAndValidate();
+            return loaded;
         }
     }
 

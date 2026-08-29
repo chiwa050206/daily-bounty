@@ -101,7 +101,7 @@ com.example.dailybounty
 ### ⚠️ 部分实现 / 存在风险
 
 - 自定义 GUI 历史分页步长错误已于 2026-08-29 在 canonical `mc/1.21.7` 作为 1.0.2 稳定性阶段修复，尚未发布。
-- 编辑器备份存在，但写原配置不是原子替换，写入失败可能损坏当前文件。
+- Editor 保存可靠性已于 2026-08-29 在 canonical `mc/1.21.7` 修复：validated temp、唯一备份、原子替换/fallback 与失败回滚已接入，尚未发布。
 - `reset` 没有清零 daily/weekly reroll nonce，也不重置 `welcomeShown`。
 - `collect_item`、`craft_item` 有真实入口但明确为 experimental，存在轮询/可利用语义限制。
 - 当前开发运行目录仍是 schema v2，只包含 kill/mine，不能代表新安装的 v3 默认体验。
@@ -260,16 +260,18 @@ com.example.dailybounty
 - item/实体/方块注册表可包含其它 Mod 内容；奖励 item 由服务端再次查 `Registries.ITEM`。
 - 支持 root rewardPools 和当前 active profile pools 的新建/修改/删除、批量清理、item/XP 奖励编辑；其它 profile 原样保留。
 - task direct rewards 只读保留，不能在任务编辑页直接修改。
-- 保存先创建 `config/daily_bounty/backups/tasks_yyyyMMdd_HHmmss.json`，再写 `tasks.json`、reload、reconcile 所有玩家并重建 tracker baseline。
+- 保存先把 candidate 序列化到内存，再写入与 `tasks.json` 同目录的唯一 temp；服务端复读并复用 `BountyConfig` 的 parse/normalize/validation，确认 schema、任务 ID 和 root/active-profile 奖励池没有被过滤，同时绑定运行时注册表复核任务。
+- candidate 通过后创建 `backups/tasks_yyyyMMdd_HHmmss_SSS_<unique>.json`。优先以 `ATOMIC_MOVE + REPLACE_EXISTING` 安装；文件系统不支持时明确记录 warning，并使用保留旧备份的非原子 move fallback。
+- 安装后使用不回退内建默认的 strict reload，再 reconcile 所有玩家、同步通知周期并重建 fishing/trade baseline。replace 或后续 reload/reconcile 失败会从备份恢复正式文件，并再次 strict reload 旧配置；rollback 本身失败会记录 ERROR、向管理员显示备份绝对路径并要求人工恢复。
 - 小窗口尺寸、多个独立滚动区、输入框布局都有代码，但发布清单中的 GUI scale/小窗口验收未勾选。
 
 编辑器风险：
 
-- 备份同秒命名并使用 replace，极快连续保存会覆盖同一秒备份。
-- 直接用 `newBufferedWriter(configPath)` 覆盖原文件，不是 temp + atomic move；README 的“保存失败不会覆盖原文件”强于源码保证。
-- 不存在 rewardPool 只报 warning 并允许写；reload 后 loader 会把无法解析奖励的任务移出候选，用户可能看到“保存成功但任务消失”。
+- 正常原子移动路径仍无法在进程/系统硬崩溃后自动执行 rollback；重启会读取已完成移动的 validated candidate，备份保留供人工恢复。
+- 不支持 `ATOMIC_MOVE` 的文件系统存在 fallback move 开始到完成之间的 crash window；该窗口内 live 文件可能处于不确定状态，但唯一备份已经完成且不会被覆盖。
+- 不存在 rewardPool 仍会先出现在 Editor warning 中，但 strict candidate 复读会发现任务被 loader 拒绝，并在替换 live 文件前终止保存。
 - editor 的 target warning 对 `kill_entity`/`mine_block` tag 会误报“不存在或不稳定”，而 loader/runtime 实际支持有效 tag。
-- editor 的 server-side warning 把 fishing `any` 当作可接受，但 `BountyConfig` 只接受 `#minecraft:fishes`；手工/伪造 payload 写入 `any` 后，reload 会过滤该任务。
+- editor 的 server-side warning 把 fishing `any` 当作可接受，但 `BountyConfig` 只接受 `#minecraft:fishes`；strict candidate 复读会在替换 live 文件前拒绝该保存，warning 文案仍存在漂移。
 - schemaVersion 使用 `>= 3` 判断可编辑；未来 schema v4 若含未知字段，当前 editor 可能在保存时丢失未知结构。
 
 ## 14. Commands
@@ -391,6 +393,14 @@ com.example.dailybounty
 
 ## 18. Build / Test Status
 
+### 2026-08-29 Editor 保存可靠性修复（canonical `mc/1.21.7`）
+
+- 执行者：Codex；日期：2026-08-29（Asia/Hong_Kong）。
+- `gradlew.bat clean build --stacktrace`：`BUILD SUCCESSFUL`；`compileTestJava/test NO-SOURCE`，没有引入测试框架。编译仅有 `BountyEditorItem`、`BountyManualItem` 的既有 `appendTooltip` deprecation warning。
+- 一次性标准 Java harness 直接覆盖 `RecoverableConfigFile`：正常安装、同秒 8 次唯一备份、backup 失败 live 不变、replace 异常恢复、reload 注入失败后恢复并再次 reload、rollback 注入失败携带 backup path，六组均 PASS；harness 未纳入仓库。
+- 两次未接受 EULA 的 Fabric 开发服务器短启动：第一次生成 schema v3，第二次成功读取 45 daily / 21 weekly candidates；重启前后 `tasks.json` SHA-256 均为 `D57E1B367ADFE2B9B39E0E3B6D9301235660FD37B8E0FF124BBF6CDAC315EA17`。未进入世界或多人 Editor 交互测试。
+- `gradlew.bat verifyModJar --stacktrace`：`BUILD SUCCESSFUL`。产物 `build/libs/daily-bounty-1.0.1-fabric-mc1.21.7.jar`，419,695 bytes，SHA-256 `1832A22305764A1B16FD30AE3C6E267A64002E42BC47367939579B10E24C920A`；metadata 为 Mod `1.0.1`、Minecraft `>=1.21.7 <1.21.8`、main `com.example.dailybounty.DailyBountyMod`，并包含 `RecoverableConfigFile.class`。
+
 ### 本轮构建
 
 当前 1.21.4 导出副本：
@@ -422,9 +432,9 @@ com.example.dailybounty
 ## 19. Known Issues
 
 1. **Custom GUI history pagination（已修复，未发布）**：原因为每页显示 5 条、offset 却按 6 条推进；2026-08-29 已在 canonical `mc/1.21.7` 统一使用 `HISTORY_PAGE_SIZE = 5` 计算页数、offset 和 end。0/1/5/6/10/11/49/50 条历史的计算回归通过，无重复、无跳过、无空尾页。
-2. **Editor write safety**：有备份但原配置直接覆盖，非原子写；同秒备份可相互覆盖。
+2. **Editor write safety（已修复，未发布）**：2026-08-29 已改为内存序列化 → 同目录唯一 temp → strict candidate 复读/loader 校验 → 唯一备份 → atomic replace（不支持时可恢复 fallback）→ strict reload/reconcile/baseline rebuild。replace 或 reload 后处理失败会恢复备份并重新加载旧配置；rollback 失败明确报 ERROR 和备份路径。硬崩溃无法触发自动 rollback，非原子 fallback 的 move 窗口仍需依赖保留备份人工恢复。
 3. **Reset semantics**：`reset` 不清 reroll nonce 和 welcome flag，与“全部悬赏数据”提示不完全一致。
-4. **Editor validation drift**：tag target 被误警告；缺失 pool 可保存但 reload 后任务会被过滤；未来 schema `>=3` 有未知字段丢失风险。
+4. **Editor validation drift**：tag target 被误警告；fishing warning 接受 `any` 而 loader 会在 candidate 阶段拒绝；未来 schema `>=3` 有未知字段丢失风险。
 5. **Workspace provenance**：当前根无 `.git`，缺少 CI 文件且 build 校验弱于 canonical branch；误在该导出副本发布会绕过仓库治理。
 6. **Dev config drift**：`run/config` 仍是 v2 kill/mine，不能覆盖 v3 默认七类型和编辑器测试。
 7. **World-time discontinuity**：`/time set` 回拨/快进可触发周期 key 改变和任务清理。
@@ -454,7 +464,7 @@ com.example.dailybounty
 | 任务类型 | MC 教程/README 称七种稳定 | 源码七种均有真实入口；保留人工清单只明确通过 kill/mine | `IMPLEMENTED`，除 kill/mine 外为 `UNVERIFIED`，不能仅凭教程判稳定 |
 | 默认配置 | README：v3 45/21 候选、6/3 抽取 | 当前 `run/config`：v2 22/12、5/2，只 kill/mine | 两者都真实：前者是新安装内建默认，后者是当前开发世界现状 |
 | 人工测试 | CHANGELOG/COMPATIBILITY 称双版本人工通过 | MANUAL/RELEASE 细分项大量 unchecked | 核心测试可信；高级功能“全部通过”证据不足 |
-| Editor 保存失败 | README 称失败不会覆盖原文件 | 源码先备份、再直接覆盖原路径，不是原子替换 | README 保证过强，标 `PARTIAL` |
+| Editor 保存失败 | README 称失败不会覆盖原文件 | canonical `mc/1.21.7` 已使用 validated temp、唯一备份、atomic move/fallback 和 rollback；非原子 fallback 的硬崩溃窗口仍不能绝对保证 | 当前分支已修复，README 的绝对保证仍应按 crash window 理解 |
 | GUI 历史 | README/教程称历史分页 | 自定义 Screen 的 5 条 page size / 6 条 offset 不一致已在 canonical `mc/1.21.7` 修复；命令/legacy 正常 | 当前分支已修复，尚未发布/移植 |
 | License | 本地 `LICENSE` 与 `fabric.mod.json`：MIT | CurseForge 页面显示 All Rights Reserved | 代码仓库是高优先级事实；外部元数据需修正 |
 | Environment | 本地 metadata `*`，README/MC 百科称客户端+服务端 | CurseForge 页面标 Client | 以 Mod metadata/代码为准；CurseForge 环境标签不完整 |
@@ -475,7 +485,7 @@ com.example.dailybounty
 理由：
 
 - 正面证据：核心 kill/mine/领取/持久化/世界时间已有人测记录；1.21.1/1.21.4 有正式产物；1.21.4/1.21.7 本轮构建与 verify 成功；服务端权威边界合理。
-- 限制证据：无自动化测试；14/72 manual 项、25/113 release 项被勾选；高级七类型、GUI、编辑器、旧 schema 和独立多人矩阵未充分验收；custom history 修复尚未发布；editor 保存安全存在实际风险。
+- 限制证据：无自动化测试；14/72 manual 项、25/113 release 项被勾选；高级七类型、GUI、编辑器、旧 schema 和独立多人矩阵未充分验收；custom history 与 editor 保存可靠性修复均尚未发布，非原子 fallback 仍有硬崩溃窗口。
 
 因此它明显高于 MVP/Alpha，但在“整个 1.x 产品面均稳定”之前仍更像 Beta。若只评价已公开承诺的核心路径，可称 Stable core。
 
@@ -489,7 +499,7 @@ com.example.dailybounty
 ### P1：应优先完成
 
 1. 已于 2026-08-29 在 canonical `mc/1.21.7` 修正 custom GUI 历史分页；由于工程无测试源和测试依赖，本轮保持最小实现修改，并完成 0、1、5、6、10、11、49、50 条计算回归。
-2. 将 editor 保存改为同目录临时文件 + 校验 + 原子替换，失败自动恢复；备份名增加更高精度/唯一后缀，并明确处理缺失 pool。
+2. 已于 2026-08-29 将 editor 保存改为同目录唯一临时文件 + loader 校验 + 唯一备份 + 原子替换/fallback + 失败回滚；缺失 pool 会在 candidate 复读后因任务被 loader 拒绝而阻止替换 live 配置。
 3. 完成七种稳定任务、GUI 全页、editor、v3/v2/legacy、dedicated multiplayer 的可复现验收，记录版本、测试人和结果。
 4. 明确 reset 是否应清 nonce/welcome；让实现、命令文案和文档一致。
 5. 恢复单一 canonical Git 工作区：决定 1.21.6 的推送/删除策略，决定是否将 1.21.7 合入 main 或继续以 1.21.4 为发布线，并禁止从无 Git 导出副本发布。

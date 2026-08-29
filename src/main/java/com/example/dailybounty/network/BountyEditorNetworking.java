@@ -2,6 +2,7 @@ package com.example.dailybounty.network;
 
 import com.example.dailybounty.DailyBountyMod;
 import com.example.dailybounty.config.BountyConfig;
+import com.example.dailybounty.config.RecoverableConfigFile;
 import com.example.dailybounty.config.RewardDefinition;
 import com.example.dailybounty.config.RewardProfileDefinition;
 import com.example.dailybounty.config.RewardPoolDefinition;
@@ -35,9 +36,7 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -50,8 +49,6 @@ import java.util.Set;
  */
 public final class BountyEditorNetworking {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final DateTimeFormatter BACKUP_TIME =
-            DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
 
     private BountyEditorNetworking() {
     }
@@ -133,19 +130,65 @@ public final class BountyEditorNetworking {
         candidate.dailyPool = daily;
         candidate.weeklyPool = weekly;
         Path configPath = BountyConfig.getPath();
-        Path backupPath;
+        Path temporaryPath = null;
+        Path backupPath = null;
         try {
-            backupPath = backupConfig(configPath);
+            String serialized = GSON.toJson(candidate);
             Files.createDirectories(configPath.getParent());
-            try (Writer writer = Files.newBufferedWriter(
-                    configPath, StandardCharsets.UTF_8)) {
-                GSON.toJson(candidate, writer);
-            }
-            reloadAfterSave(player.getServer());
+            temporaryPath = Files.createTempFile(
+                    configPath.getParent(), configPath.getFileName() + ".tmp-", ".json");
+            writeCandidate(temporaryPath, serialized);
+            validateCandidate(
+                    temporaryPath, candidate, player.getServer().getRegistryManager());
+            BountyConfig.readValidated(configPath);
         } catch (Exception exception) {
-            DailyBountyMod.LOGGER.error("Could not save bounty editor config", exception);
+            deleteTemporary(temporaryPath);
+            DailyBountyMod.LOGGER.error(
+                    "Could not prepare bounty editor config; live config was not replaced",
+                    exception);
             send(player, buildSnapshot(player),
                     "保存失败：" + exception.getMessage());
+            return;
+        }
+
+        try {
+            RecoverableConfigFile.Result result = RecoverableConfigFile.install(
+                    temporaryPath,
+                    configPath,
+                    () -> reloadAfterSave(player.getServer()),
+                    path -> DailyBountyMod.LOGGER.warn(
+                            "Atomic config replacement is unavailable for {}; using "
+                                    + "recoverable non-atomic replacement",
+                            path));
+            temporaryPath = null;
+            backupPath = result.backupPath();
+        } catch (RecoverableConfigFile.InstallException exception) {
+            backupPath = exception.getBackupPath();
+            if (exception.isRollbackFailed()) {
+                DailyBountyMod.LOGGER.error(
+                        "CRITICAL: Could not restore bounty config from {}. "
+                                + "Manual recovery is required.",
+                        backupPath, exception);
+                send(player, buildSnapshot(player),
+                        "保存失败且自动恢复失败，需要人工从备份恢复："
+                                + backupPath.toAbsolutePath());
+            } else {
+                DailyBountyMod.LOGGER.error(
+                        "Could not install bounty editor config; restored {}",
+                        backupPath, exception);
+                send(player, buildSnapshot(player),
+                        "保存失败，已恢复保存前配置："
+                                + exception.getCause().getMessage());
+            }
+            deleteTemporary(temporaryPath);
+            return;
+        } catch (IOException exception) {
+            DailyBountyMod.LOGGER.error(
+                    "Could not back up bounty editor config; live config was not replaced",
+                    exception);
+            send(player, buildSnapshot(player),
+                    "保存失败：无法创建保存前备份：" + exception.getMessage());
+            deleteTemporary(temporaryPath);
             return;
         }
 
@@ -407,23 +450,86 @@ public final class BountyEditorNetworking {
         return profiles;
     }
 
-    private static Path backupConfig(Path configPath) throws IOException {
-        Path backupDir = configPath.getParent().resolve("backups");
-        Files.createDirectories(backupDir);
-        Path backupPath = backupDir.resolve(
-                "tasks_" + BACKUP_TIME.format(LocalDateTime.now()) + ".json");
-        if (Files.exists(configPath)) {
-            Files.copy(configPath, backupPath, StandardCopyOption.REPLACE_EXISTING);
-        } else {
-            Files.createFile(backupPath);
+    private static void writeCandidate(Path path, String serialized) throws IOException {
+        try (Writer writer = Files.newBufferedWriter(
+                path,
+                StandardCharsets.UTF_8,
+                StandardOpenOption.TRUNCATE_EXISTING)) {
+            writer.write(serialized);
+            writer.flush();
         }
-        return backupPath;
+    }
+
+    private static void validateCandidate(
+            Path path,
+            BountyConfig expected,
+            DynamicRegistryManager registryManager) throws IOException {
+        BountyConfig validated = BountyConfig.readValidated(path);
+        if (!validated.isCategoryPoolMode()
+                || !validated.getSchemaVersion().equals(expected.getSchemaVersion())) {
+            throw new IllegalArgumentException(
+                    "candidate schema is outside the current editor mode");
+        }
+        assertTaskIdsUnchanged(
+                "dailyPool", expected.getDailyCandidates(), validated.getDailyCandidates());
+        assertTaskIdsUnchanged(
+                "weeklyPool", expected.getWeeklyCandidates(), validated.getWeeklyCandidates());
+        if (!validated.rewardPools.keySet().equals(expected.rewardPools.keySet())) {
+            throw new IllegalArgumentException(
+                    "candidate root reward pools did not survive validation");
+        }
+        RewardProfileDefinition expectedProfile =
+                expected.rewardProfiles.get(expected.getRewardProfile());
+        RewardProfileDefinition validatedProfile =
+                validated.rewardProfiles.get(validated.getRewardProfile());
+        Set<String> expectedPools = expectedProfile == null
+                || expectedProfile.rewardPools == null
+                ? Set.of() : expectedProfile.rewardPools.keySet();
+        Set<String> validatedPools = validatedProfile == null
+                || validatedProfile.rewardPools == null
+                ? Set.of() : validatedProfile.rewardPools.keySet();
+        if (!validatedPools.equals(expectedPools)) {
+            throw new IllegalArgumentException(
+                    "candidate profile reward pools did not survive validation");
+        }
+
+        validated.bindRuntimeRegistries(registryManager);
+        assertTaskIdsUnchanged(
+                "dailyPool runtime", expected.getDailyCandidates(), validated.getDailyCandidates());
+        assertTaskIdsUnchanged(
+                "weeklyPool runtime", expected.getWeeklyCandidates(), validated.getWeeklyCandidates());
+    }
+
+    private static void assertTaskIdsUnchanged(
+            String section,
+            List<TaskDefinition> expected,
+            List<TaskDefinition> validated) {
+        List<String> expectedIds = expected.stream().map(task -> task.id).toList();
+        List<String> validatedIds = validated.stream().map(task -> task.id).toList();
+        if (!validatedIds.equals(expectedIds)) {
+            throw new IllegalArgumentException(
+                    section + " contains tasks rejected by config validation");
+        }
+    }
+
+    private static void deleteTemporary(Path path) {
+        if (path == null) {
+            return;
+        }
+        try {
+            Files.deleteIfExists(path);
+        } catch (IOException exception) {
+            DailyBountyMod.LOGGER.warn("Could not delete temporary config file {}", path, exception);
+        }
     }
 
     private static void reloadAfterSave(MinecraftServer server) {
-        DailyBountyMod.reloadConfig();
+        try {
+            DailyBountyMod.reloadConfigStrict(server.getRegistryManager());
+        } catch (IOException exception) {
+            throw new IllegalStateException("strict config reload failed", exception);
+        }
         BountyConfig config = DailyBountyMod.getConfig();
-        config.bindRuntimeRegistries(server.getRegistryManager());
         BountyStateManager state = BountyStateManager.get(server);
         int repairedPlayers = state.refreshAndReconcileAllPlayers(server, config);
         for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
