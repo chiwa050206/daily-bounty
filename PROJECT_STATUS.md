@@ -1,6 +1,6 @@
 # Daily Bounty Project Status
 
-> 调查日期：2026-08-28；Release Candidate 验收更新：2026-08-29（Asia/Hong_Kong）
+> 调查日期：2026-08-28；Release Candidate 与 1.0.2 发布准备更新：2026-08-29（Asia/Hong_Kong）
 > 调查原则：当前工作区源码优先，其次为相邻 Git 克隆、构建配置、测试记录和外部发布页。  
 > 本文是状态快照，不代表本轮修复了任何已发现问题。
 
@@ -14,11 +14,9 @@ Daily Bounty / 每日悬赏（Mod ID `daily_bounty`）是一个 Fabric 客户端
 
 ## 2. Current Version
 
-- Mod 版本：`1.0.1`（`gradle.properties`）。
-- 当前任务目录：Minecraft `1.21.4` 导出副本，不是 Git 工作树。
-- 当前任务目录的 Java、资源和项目文档逐 blob 与 Git `mc/1.21.4` 一致。
-- 与 Git `mc/1.21.4` 的非业务差异：缺少 `.gitattributes`、`.github/workflows/build.yml`；`.gitignore` 较旧；`build.gradle` 的 `verifyModJar` 少了“只能存在一个普通发布 JAR、文件名不得含 sources/dev”的附加检查。
-- 相邻完整 Git 克隆 `E:\minecraft mod\daily-bounty` 当前在干净的 `mc/1.21.7`。
+- 当前发布准备版本：`1.0.2`（`gradle.properties`），目标 Minecraft 1.21.7；尚未 tag 或公开发布。
+- 发布准备使用 canonical Git 克隆 `E:\minecraft mod\daily-bounty` 的 `mc/1.21.7`，没有从无 Git 的 1.21.4 导出副本构建发布物。
+- 该导出副本仍仅作为历史考古样本：缺少 canonical CI 文件，且 `verifyModJar` 弱于 canonical branch。
 - `main` 与 `mc/1.21.4` 同指 `8d59f52`；因此 `main` 仍代表 Minecraft 1.21.4，而不是最新迁移分支。
 - 最高源码/已验证迁移版本：Minecraft 1.21.7。
 - 最高正式 GitHub Release / CurseForge 主文件版本：Minecraft 1.21.4。
@@ -26,7 +24,7 @@ Daily Bounty / 每日悬赏（Mod ID `daily_bounty`）是一个 Fabric 客户端
 
 ## 3. Supported Minecraft Versions
 
-所有分支均使用 Java 21 目标、Fabric Loader `0.19.3`、Fabric Loom `1.17.13`、Gradle Wrapper `9.5.1`，Mod 版本均为 `1.0.1`。
+所有分支均使用 Java 21 目标、Fabric Loader `0.19.3`、Fabric Loom `1.17.13`、Gradle Wrapper `9.5.1`。历史分支仍保留 1.0.1；当前 `mc/1.21.7` 已进入 1.0.2 发布准备。
 
 | MC Version | Branch | Fabric API | Yarn | Build Status | Release Status |
 | --- | --- | --- | --- | --- | --- |
@@ -34,7 +32,7 @@ Daily Bounty / 每日悬赏（Mod ID `daily_bounty`）是一个 Fabric 客户端
 | 1.21.4 | `main`, `mc/1.21.4` (`8d59f52`) | `0.119.4+1.21.4` | `1.21.4+build.8` | 本轮 `build` success、`verifyModJar` success；GitHub Actions success | 正式 GitHub Release 与 CurseForge 主文件 |
 | 1.21.5 | `mc/1.21.5` (`e2c1362`) | `0.128.2+1.21.5` | `1.21.5+build.1` | GitHub Actions success；本地存在可读 1.0.1 JAR | 迁移分支/本地产物，未进入 v1.0.1 Release |
 | 1.21.6 | 本地 `mc/1.21.6` (`8639b73`) | `0.128.2+1.21.6` | `1.21.6+build.1` | 本轮未构建；无保留 JAR/远端 CI 证据 | 仅本地分支，未推送、未发布 |
-| 1.21.7 | `mc/1.21.7` (`acdb43e`) | `0.129.0+1.21.7` | `1.21.7+build.8` | 本轮 `build` success、`verifyModJar` success；GitHub Actions success | 迁移分支，未进入正式 Release |
+| 1.21.7 | `mc/1.21.7` | `0.129.0+1.21.7` | `1.21.7+build.8` | RC 验收及 1.0.2 final clean build/verify/smoke 均通过 | 1.0.2 release candidate prepared，尚未 tag/发布 |
 
 每个 `fabric.mod.json` 都把 Minecraft 依赖限制在对应的单一小版本，例如 1.21.7 为 `>=1.21.7 <1.21.8`；不同版本 JAR 不可混用。
 
@@ -413,6 +411,17 @@ Reset 字段规则（2026-08-29，canonical `mc/1.21.7`）：
 
 ## 18. Build / Test Status
 
+### 2026-08-29 Daily Bounty 1.0.2 发布准备
+
+- canonical `mc/1.21.7` 在发布准备开始时工作树干净，领先 `origin/mc/1.21.7` 6 commits；版本只在 `gradle.properties` 由 1.0.1 更新为 1.0.2，`fabric.mod.json` 和 JAR 名通过 Gradle expansion 使用同一来源。
+- `gradlew.bat clean build --stacktrace`：`BUILD SUCCESSFUL`；`compileTestJava/test NO-SOURCE`，仅两个既有 `appendTooltip` deprecation warnings。
+- `gradlew.bat verifyModJar --stacktrace`：`BUILD SUCCESSFUL`，`build/libs` 中恰好一个 ordinary JAR；sources JAR 未作为发布物。
+- 最终普通 JAR：`build/libs/daily-bounty-1.0.2-fabric-mc1.21.7.jar`，419,818 bytes，SHA-256 `97D147B28616EE9A71650D781609A9F2115AB2997F01231A88ACDF65FDCAB625`。
+- JAR metadata：Mod `1.0.2`、Minecraft `>=1.21.7 <1.21.8`、main `com.example.dailybounty.DailyBountyMod`、client `com.example.dailybounty.client.DailyBountyClient`；Manual/Editor item/model/texture、custom GUI textures/`.mcmeta`、lang 与 recipe 均存在。
+- dedicated server smoke：明确加载 `daily_bounty 1.0.2`，读取 schema v3 45/21 candidates，加载 1408 recipes，无 ERROR 或 `bounty_manual` recipe parse error，进入 `Done (2.043s)` 后正常 `stop` 并保存所有维度。
+- 本次版本 bump 后未重复执行客户端 JOIN/board/GUI smoke；同日 1.21.7 RC 已有匹配客户端 JOIN、board、custom GUI、legacy menu 和 Manual 右键验收证据，本轮没有 gameplay Java 或客户端资源变更。
+- 发布 metadata TODO 保留：`fabric.mod.json` author 仍为 `placeholder`、contact 为空、Java package / Maven group 仍为 `com.example`。没有可靠公开作者显示名可供安全替换，package rename 不属于 1.0.2 临发布范围。
+
 ### 2026-08-29 Minecraft 1.21.7 Release Candidate 系统验收
 
 - 执行者：Codex（canonical 基线、构建、dedicated server、配置/日志/持久化）与项目维护者（全部客户端依赖功能）；日期：2026-08-29（Asia/Hong_Kong）。
@@ -522,14 +531,14 @@ Reset 字段规则（2026-08-29，canonical `mc/1.21.7`）：
 
 ## 22. Release State
 
-**Release Candidate / Stable candidate；针对进入 1.0.2 / Minecraft 1.21.7 正式发布准备阶段为 GO。**
+**1.0.2 release candidate prepared / Stable candidate；Minecraft 1.21.7，发布准备检查通过，尚未公开发布。**
 
 理由：
 
 - 七种稳定任务、完整客户端 GUI/Manual/Editor、生命周期、reward resolution 与 v3/v2/legacy 已由维护者人工确认；Codex 补充了 canonical 构建、单玩家 dedicated JOIN、真实 v3 新安装、隔离兼容启动、日志和持久化证据。
 - RC 中发现的唯一 P1（1.21.7 Manual recipe 格式）已最小修复、独立提交并通过 build/verify/数据包加载与维护者实际制作回归。
 - 服务端权威边界、recoverable editor save、comprehensive reset、history pagination 和 1.21.7 recipe 修复均在本 RC 分支；最终 artifact 的 SHA-256 已记录在 Build / Test Status。
-- 限制：没有自动化 test sources；integrated server 未单独复测；双客户端同时在线的数据隔离、leaderboard、目标 admin 操作和多人性能仍为 UNVERIFIED。因此 GO 仅表示可以进入正式发布准备（最终版本号/metadata/发布操作阶段），不是对所有多人规模的无限保证。
+- 限制：没有自动化 test sources；integrated server 未单独复测；双客户端同时在线的数据隔离、leaderboard、目标 admin 操作和多人性能仍为 UNVERIFIED。当前状态只表示 release candidate 已准备，不代表已经 tag、上传或公开发布，也不是对所有多人规模的无限保证。
 
 ## 23. Recommended Next Steps
 

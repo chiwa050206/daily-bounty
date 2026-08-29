@@ -2,7 +2,7 @@
 
 Daily Bounty 的重要版本变化记录在此文件中。
 
-## [Unreleased]
+## [1.0.2] - 2026-08-29
 
 ### Fixed
 
@@ -10,6 +10,15 @@ Daily Bounty 的重要版本变化记录在此文件中。
 - Editor 配置保存现在会先写入并验证同目录临时文件，再保留唯一备份并安全替换正式配置；不支持原子移动时使用可恢复 fallback，安装或 reload 失败会尝试恢复旧配置。
 - `/bounty reset <player>` 现在完整重置玩家悬赏档案，包括 daily/weekly reroll nonce、welcome、通知、手册首发资格和全部成长记录；保留身份信息，并重建当前周期任务与 polling tracker baseline。
 - 更新 1.21.7 的悬赏手册配方 ingredient 格式，修复数据包加载时配方被拒绝、工作台无法制作手册的问题。
+
+### Validation
+
+- 七种稳定任务类型已完成 Minecraft 1.21.7 实机验收。
+- Custom GUI、legacy menu 和 chat fallback 已完成验收。
+- schema v3、v2 和 legacy 配置兼容性已完成验收。
+- Editor CRUD、selector、reward pool 和 recoverable save 已完成验收。
+- Fabric dedicated server 已完成单玩家 JOIN、reconnect 和 restart 验收。
+- 尚未完成双客户端同时在线及大型服务器负载的完整测试矩阵。
 
 ## [1.0.1] - 2026-07-10
 

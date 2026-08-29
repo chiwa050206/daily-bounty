@@ -4,11 +4,11 @@ Daily Bounty 是一个面向 Minecraft Fabric 服务端的轻量悬赏任务 Mod
 
 ## 环境与依赖
 
-- Minecraft 1.21.1 或 1.21.4（必须使用对应版本的独立 JAR）
+- Minecraft 1.21.7（本分支构建仅适用于这个 Minecraft 小版本）
 - Java 21（推荐；源码目标版本也是 Java 21）
-- Fabric Loader 0.16.0 或更高版本
-- Fabric API（1.21.1 使用 `0.116.13+1.21.1`；1.21.4 使用 `0.119.4+1.21.4`）
-- Mod 版本：1.0.1
+- Fabric Loader 0.16.0 或更高版本（本版本使用 0.19.3 验收）
+- Fabric API `0.129.0+1.21.7`
+- Mod 版本：1.0.2
 
 当前版本提供轻量自定义客户端 Screen 作为主要悬赏面板，不使用 Mixin。`/bounty gui` 与悬赏手册右键会打开新的自定义面板；`/bounty menu` 保留旧 6 行箱子菜单作为 fallback；`/bounty board` 仍是聊天栏后备入口。由于注册了带自定义贴图的 `bounty_manual` 物品并包含客户端 GUI，单人实例以及连接独立服务器时，客户端和服务端都需要安装 Daily Bounty 和 Fabric API。
 
@@ -22,8 +22,7 @@ Daily Bounty 是一个面向 Minecraft Fabric 服务端的轻量悬赏任务 Mod
 
 | Minecraft | Daily Bounty JAR |
 | --- | --- |
-| 1.21.1 | `daily-bounty-1.0.1-fabric-mc1.21.1.jar` |
-| 1.21.4 | `daily-bounty-1.0.1-fabric-mc1.21.4.jar` |
+| 1.21.7 | `daily-bounty-1.0.2-fabric-mc1.21.7.jar` |
 
 不要跨 Minecraft 版本混用 JAR。正式玩家只安装表中的普通 JAR，不安装或发布 `sources.jar`。
 
@@ -31,10 +30,10 @@ Daily Bounty 是一个面向 Minecraft Fabric 服务端的轻量悬赏任务 Mod
 
 ### HMCL 单人测试
 
-- 创建或选择 Minecraft 1.21.1 或 1.21.4 的 Fabric 实例。
+- 创建或选择 Minecraft 1.21.7 的 Fabric 实例。
 - 安装与该 Minecraft 版本对应的 Fabric API。
 - 建议为该实例选择 Java 21。
-- 按安装表将对应的 Daily Bounty 1.0.1 JAR 放入实例的 `mods` 文件夹。
+- 按安装表将 Daily Bounty 1.0.2 JAR 放入实例的 `mods` 文件夹。
 - 单人世界需要客户端同时安装 Daily Bounty 和 Fabric API。
 
 玩家进度保存在主世界的 `data/daily_bounty.dat`，会随世界自动保存。迁移世界时请一并迁移该文件。
@@ -181,7 +180,7 @@ GUI 中的单项领取、领取全部、`submit_item` 提交和 notify 开关分
 
 提醒本身仍是聊天文本和原版 ClickEvent；新 GUI 只提供查看状态与开关入口。客户端安装要求来自自定义悬赏手册物品、GUI Screen 与贴图资源。
 
-## 1.0.1 支持范围
+## 1.0.2 支持范围
 
 稳定支持：
 
@@ -201,7 +200,7 @@ Experimental（源码保留，但不在默认配置中）：
 - `collect_item`：通过背包数量变化采样。
 - `craft_item`：通过原版合成统计变化采样。
 
-建议 1.0.1 正式服只配置稳定任务类型。Experimental 类型尚未完成真人端到端验证，不作为本版本稳定承诺。
+建议 1.0.2 正式服只配置稳定任务类型。Experimental 类型不在默认配置中，不作为本版本稳定承诺。
 
 ## 配置
 
@@ -394,7 +393,7 @@ Linux/macOS：
 
 构建产物位于 `build/libs/`。
 
-1.0.1 使用独立版本构建产物：`daily-bounty-1.0.1-fabric-mc1.21.1.jar` 与 `daily-bounty-1.0.1-fabric-mc1.21.4.jar`。两者不能跨 Minecraft 版本混用，`sources.jar` 不作为发布文件。
+本分支的正式构建产物为 `daily-bounty-1.0.2-fabric-mc1.21.7.jar`。不要跨 Minecraft 小版本混用 JAR，`sources.jar` 不作为发布文件。
 
 完整的真人游戏内验收步骤见 [MANUAL_TEST.md](MANUAL_TEST.md)。
 

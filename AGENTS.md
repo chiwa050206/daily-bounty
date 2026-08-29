@@ -24,7 +24,7 @@ Mod ID: `daily_bounty`
 | local-only `mc/1.21.6` | 1.21.6 | `1.21.6+build.1` | `0.128.2+1.21.6` |
 | `mc/1.21.7` | 1.21.7 | `1.21.7+build.8` | `0.129.0+1.21.7` |
 
-Mod version is 1.0.1. JAR name is `daily-bounty-<mod>-fabric-mc<minecraft>.jar`.
+Current release-preparation version on `mc/1.21.7` is 1.0.2. JAR name is `daily-bounty-<mod>-fabric-mc<minecraft>.jar`.
 
 # Repository Structure
 
@@ -231,7 +231,7 @@ Release/CI validation:
 .\gradlew.bat verifyModJar --stacktrace
 ```
 
-Expected ordinary JAR: `build/libs/daily-bounty-1.0.1-fabric-mc<version>.jar`. Do not publish `*-sources.jar` or `*-dev.jar`.
+Expected ordinary JAR on the current release-preparation branch: `build/libs/daily-bounty-1.0.2-fabric-mc1.21.7.jar`. Do not publish `*-sources.jar` or `*-dev.jar`.
 
 Canonical Git `build.gradle` verifies exactly one ordinary release JAR. The no-Git 1.21.4 export had a weaker local copy; use the canonical branch for releases.
 
