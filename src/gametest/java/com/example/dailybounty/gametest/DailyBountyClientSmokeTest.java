@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.Element;
+import net.minecraft.client.gui.screen.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.gui.screen.world.CreateWorldScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
@@ -47,7 +48,11 @@ public final class DailyBountyClientSmokeTest implements ClientModInitializer {
             return;
         }
         if (++elapsedTicks > TIMEOUT_TICKS) {
-            throw new AssertionError("Client smoke test timed out in stage " + stage);
+            String screen = client.currentScreen == null
+                    ? "none"
+                    : client.currentScreen.getClass().getName();
+            throw new AssertionError(
+                    "Client smoke test timed out in stage " + stage + " (screen: " + screen + ")");
         }
 
         switch (stage) {
@@ -62,13 +67,15 @@ public final class DailyBountyClientSmokeTest implements ClientModInitializer {
     }
 
     private void waitForTitle(MinecraftClient client) {
-        if (!(client.currentScreen instanceof TitleScreen)) {
+        if (!(client.currentScreen instanceof TitleScreen)
+                && !(client.currentScreen instanceof AccessibilityOnboardingScreen)) {
             return;
         }
 
         assertModInitialization();
-        LOGGER.info("Opening the singleplayer world creation screen.");
-        CreateWorldScreen.create(client, client.currentScreen);
+        LOGGER.info("Opening the singleplayer world creation screen from {}.",
+                client.currentScreen.getClass().getSimpleName());
+        CreateWorldScreen.create(client, new TitleScreen());
         stage = Stage.WAIT_FOR_CREATE_SCREEN;
     }
 
