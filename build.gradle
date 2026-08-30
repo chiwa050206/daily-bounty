@@ -21,6 +21,35 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
+loom {
+    createRemapConfigurations(sourceSets.gametest)
+
+    mods {
+        daily_bounty {
+            sourceSet sourceSets.main
+        }
+        daily_bounty_gametest {
+            sourceSet sourceSets.gametest
+        }
+    }
+
+    runs {
+        clientGameTest {
+            client()
+            name "Client GameTest"
+            runDir "build/run/clientGameTest"
+            source sourceSets.gametest
+        }
+    }
+}
+
 processResources {
     inputs.property "version", project.version
 
@@ -38,6 +67,10 @@ java {
     withSourcesJar()
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
+}
+
+tasks.named("check") {
+    dependsOn tasks.named("gametestClasses")
 }
 
 def licenseArchiveName = archives_base_name
@@ -104,12 +137,23 @@ tasks.register("verifyModJar") {
                         "com/example/dailybounty/DailyBountyMod.class is missing from ${jarFile.name}"
                 )
             }
+            if (zip.getEntry(
+                    "com/example/dailybounty/gametest/DailyBountyClientSmokeTest.class") != null) {
+                throw new GradleException(
+                        "Client smoke test classes must not be included in ${jarFile.name}"
+                )
+            }
 
             String fabricJson = zip.getInputStream(fabricEntry).getText("UTF-8")
             if (fabricJson.contains('${version}')) {
                 throw new GradleException("fabric.mod.json still contains the version placeholder")
             }
             def metadata = new groovy.json.JsonSlurper().parseText(fabricJson)
+            if (metadata.id != "daily_bounty") {
+                throw new GradleException(
+                        "Expected release mod id daily_bounty, found ${metadata.id}"
+                )
+            }
             if (metadata.version != expectedModVersion) {
                 throw new GradleException(
                         "Expected mod version ${expectedModVersion}, found ${metadata.version}"

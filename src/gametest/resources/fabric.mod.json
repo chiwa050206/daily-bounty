@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "daily_bounty_gametest",
+  "version": "1.0.0",
+  "name": "Daily Bounty Client Smoke Test",
+  "description": "Automated client smoke test compatibility harness for Minecraft 1.21.1.",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.example.dailybounty.gametest.DailyBountyClientSmokeTest"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": ">=1.21.1 <1.21.2",
+    "java": ">=21",
+    "fabric-api": "*",
+    "daily_bounty": "*"
+  }
+}
