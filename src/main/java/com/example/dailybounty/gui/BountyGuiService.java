@@ -2,9 +2,9 @@ package com.example.dailybounty.gui;
 
 import com.example.dailybounty.network.BountyGuiNetworking;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.screen.SimpleNamedScreenHandlerFactory;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleMenuProvider;
 
 /**
  * Opens the bounty GUI. The custom client Screen is the primary path; the old
@@ -14,14 +14,14 @@ public final class BountyGuiService {
     private BountyGuiService() {
     }
 
-    public static void open(ServerPlayerEntity player) {
+    public static void open(ServerPlayer player) {
         if (sendCustomSnapshot(player)) {
             return;
         }
         openLegacy(player);
     }
 
-    public static boolean sendCustomSnapshot(ServerPlayerEntity player) {
+    public static boolean sendCustomSnapshot(ServerPlayer player) {
         if (!ServerPlayNetworking.canSend(
                 player, BountyGuiNetworking.OpenGuiPayload.ID)) {
             return false;
@@ -33,11 +33,11 @@ public final class BountyGuiService {
         return true;
     }
 
-    public static void openLegacy(ServerPlayerEntity player) {
-        player.openHandledScreen(new SimpleNamedScreenHandlerFactory(
+    public static void openLegacy(ServerPlayer player) {
+        player.openMenu(new SimpleMenuProvider(
                 (syncId, playerInventory, ignored) ->
                         new BountyMenuScreenHandler(
                                 syncId, playerInventory, player),
-                Text.literal("每日悬赏")));
+                Component.literal("每日悬赏")));
     }
 }

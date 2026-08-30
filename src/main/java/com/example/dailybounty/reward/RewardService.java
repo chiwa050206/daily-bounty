@@ -2,14 +2,13 @@ package com.example.dailybounty.reward;
 
 import com.example.dailybounty.DailyBountyMod;
 import com.example.dailybounty.config.RewardDefinition;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.Registries;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Identifier;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Validates and grants rewards. PlayerInventory.offerOrDrop guarantees that
@@ -29,7 +28,7 @@ public final class RewardService {
             }
             if (reward.type == RewardDefinition.RewardType.ITEM) {
                 Identifier id = Identifier.tryParse(reward.item);
-                if (id == null || !Registries.ITEM.containsId(id)
+                if (id == null || !BuiltInRegistries.ITEM.containsKey(id)
                         || reward.count == null || reward.count <= 0) {
                     return false;
                 }
@@ -40,23 +39,23 @@ public final class RewardService {
         return true;
     }
 
-    public static List<String> grant(ServerPlayerEntity player, List<RewardDefinition> rewards) {
+    public static List<String> grant(ServerPlayer player, List<RewardDefinition> rewards) {
         List<String> descriptions = new ArrayList<>();
         for (RewardDefinition reward : rewards) {
             switch (reward.type) {
                 case ITEM -> {
-                    Identifier id = Identifier.of(reward.item);
-                    Item item = Registries.ITEM.get(id);
+                    Identifier id = Identifier.parse(reward.item);
+                    Item item = BuiltInRegistries.ITEM.getValue(id);
                     int remaining = reward.count;
                     while (remaining > 0) {
-                        int stackSize = Math.min(remaining, item.getMaxCount());
-                        player.getInventory().offerOrDrop(new ItemStack(item, stackSize));
+                        int stackSize = Math.min(remaining, item.getDefaultMaxStackSize());
+                        player.getInventory().placeItemBackInInventory(new ItemStack(item, stackSize));
                         remaining -= stackSize;
                     }
                     descriptions.add(reward.item + " x" + reward.count);
                 }
                 case XP -> {
-                    player.addExperience(reward.amount);
+                    player.giveExperiencePoints(reward.amount);
                     descriptions.add("经验值 x" + reward.amount);
                 }
             }

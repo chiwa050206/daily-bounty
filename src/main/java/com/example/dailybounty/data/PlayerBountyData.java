@@ -5,11 +5,6 @@ import com.example.dailybounty.config.CategorySlot;
 import com.example.dailybounty.config.TaskDefinition;
 import com.example.dailybounty.reputation.ReputationService;
 import com.example.dailybounty.task.TaskSelector;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtString;
-import net.minecraft.util.Uuids;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -18,6 +13,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 
 /**
  * All persistent bounty data owned by one player.
@@ -609,9 +608,9 @@ public final class PlayerBountyData {
                 timeOfDay - refreshOffset, TICKS_PER_DAY * DAYS_PER_WEEK);
     }
 
-    NbtCompound toNbt() {
-        NbtCompound nbt = new NbtCompound();
-        nbt.put("PlayerId", Uuids.CODEC, playerId);
+    CompoundTag toNbt() {
+        CompoundTag nbt = new CompoundTag();
+        nbt.store("PlayerId", UUIDUtil.AUTHLIB_CODEC, playerId);
         nbt.putString("LastDailyDate", lastDailyDate);
         nbt.putString("LastWeeklyKey", lastWeeklyKey);
         nbt.putInt("SelectedDailyCount", selectedDailyCount);
@@ -625,13 +624,13 @@ public final class PlayerBountyData {
         nbt.putLong("TotalCompleted", totalCompleted);
         nbt.putLong("ChallengeCompletedTotal", challengeCompletedTotal);
         nbt.putString("LastKnownPlayerName", lastKnownPlayerName);
-        NbtCompound categoryCounts = new NbtCompound();
+        CompoundTag categoryCounts = new CompoundTag();
         for (String category : ReputationService.CATEGORY_KEYS) {
             categoryCounts.putLong(
                     category, categoryCompletionCounts.getOrDefault(category, 0L));
         }
         nbt.put("CategoryCompletionCounts", categoryCounts);
-        NbtList history = new NbtList();
+        ListTag history = new ListTag();
         for (ClaimHistoryEntry entry : claimHistory) {
             history.add(entry.toNbt());
         }
@@ -651,38 +650,38 @@ public final class PlayerBountyData {
         return nbt;
     }
 
-    static PlayerBountyData fromNbt(NbtCompound nbt) {
+    static PlayerBountyData fromNbt(CompoundTag nbt) {
         PlayerBountyData data = new PlayerBountyData(
-                nbt.get("PlayerId", Uuids.CODEC).orElseThrow());
-        data.lastDailyDate = nbt.getString("LastDailyDate", "");
-        data.lastWeeklyKey = nbt.getString("LastWeeklyKey", "");
-        data.selectedDailyCount = nbt.getInt("SelectedDailyCount", 0);
-        data.selectedWeeklyCount = nbt.getInt("SelectedWeeklyCount", 0);
-        data.dailyRerollCount = nbt.getLong("DailyRerollCount", 0L);
-        data.weeklyRerollCount = nbt.getLong("WeeklyRerollCount", 0L);
-        data.welcomeShown = nbt.getBoolean("WelcomeShown", false);
-        data.reputationTotal = Math.max(0L, nbt.getLong("ReputationTotal", 0L));
+                nbt.read("PlayerId", UUIDUtil.AUTHLIB_CODEC).orElseThrow());
+        data.lastDailyDate = nbt.getStringOr("LastDailyDate", "");
+        data.lastWeeklyKey = nbt.getStringOr("LastWeeklyKey", "");
+        data.selectedDailyCount = nbt.getIntOr("SelectedDailyCount", 0);
+        data.selectedWeeklyCount = nbt.getIntOr("SelectedWeeklyCount", 0);
+        data.dailyRerollCount = nbt.getLongOr("DailyRerollCount", 0L);
+        data.weeklyRerollCount = nbt.getLongOr("WeeklyRerollCount", 0L);
+        data.welcomeShown = nbt.getBooleanOr("WelcomeShown", false);
+        data.reputationTotal = Math.max(0L, nbt.getLongOr("ReputationTotal", 0L));
         data.dailyCompletedTotal = Math.max(
-                0L, nbt.getLong("DailyCompletedTotal", 0L));
+                0L, nbt.getLongOr("DailyCompletedTotal", 0L));
         data.weeklyCompletedTotal = Math.max(
-                0L, nbt.getLong("WeeklyCompletedTotal", 0L));
-        data.totalCompleted = Math.max(0L, nbt.getLong("TotalCompleted", 0L));
+                0L, nbt.getLongOr("WeeklyCompletedTotal", 0L));
+        data.totalCompleted = Math.max(0L, nbt.getLongOr("TotalCompleted", 0L));
         data.challengeCompletedTotal = Math.max(
-                0L, nbt.getLong("ChallengeCompletedTotal", 0L));
-        data.lastKnownPlayerName = nbt.getString("LastKnownPlayerName", "");
-        NbtCompound categoryCounts =
+                0L, nbt.getLongOr("ChallengeCompletedTotal", 0L));
+        data.lastKnownPlayerName = nbt.getStringOr("LastKnownPlayerName", "");
+        CompoundTag categoryCounts =
                 nbt.getCompoundOrEmpty("CategoryCompletionCounts");
-        for (String key : categoryCounts.getKeys()) {
-            long count = categoryCounts.getLong(key, 0L);
+        for (String key : categoryCounts.keySet()) {
+            long count = categoryCounts.getLongOr(key, 0L);
             if (count > 0 && ReputationService.CATEGORY_KEYS.contains(key)) {
                 data.categoryCompletionCounts.put(key, count);
             }
         }
-        NbtList history = nbt.getListOrEmpty("ClaimHistory");
+        ListTag history = nbt.getListOrEmpty("ClaimHistory");
         for (int index = 0;
              index < history.size() && index < MAX_CLAIM_HISTORY;
              index++) {
-            NbtCompound historyNbt = history.getCompound(index).orElse(null);
+            CompoundTag historyNbt = history.getCompound(index).orElse(null);
             if (historyNbt == null) {
                 continue;
             }
@@ -695,12 +694,12 @@ public final class PlayerBountyData {
         data.bountyNotifyEnabled = !nbt.contains("BountyNotifyEnabled")
                 || nbt.getBoolean("BountyNotifyEnabled").orElse(false);
         data.lastNotifiedDailyCycleKey =
-                nbt.getString("LastNotifiedDailyCycleKey", "");
+                nbt.getStringOr("LastNotifiedDailyCycleKey", "");
         data.lastNotifiedWeeklyCycleKey =
-                nbt.getString("LastNotifiedWeeklyCycleKey", "");
+                nbt.getStringOr("LastNotifiedWeeklyCycleKey", "");
         data.lastClaimableReminderMillis = Math.max(
-                0L, nbt.getLong("LastClaimableReminderMillis", 0L));
-        data.bountyManualGranted = nbt.getBoolean("BountyManualGranted", false);
+                0L, nbt.getLongOr("LastClaimableReminderMillis", 0L));
+        data.bountyManualGranted = nbt.getBooleanOr("BountyManualGranted", false);
         readStrings(
                 nbt.getListOrEmpty("SelectedDailyTaskIds"),
                 data.selectedDailyTaskIds);
@@ -716,25 +715,25 @@ public final class PlayerBountyData {
         return data;
     }
 
-    private static NbtList writeStrings(List<String> values) {
-        NbtList list = new NbtList();
+    private static ListTag writeStrings(List<String> values) {
+        ListTag list = new ListTag();
         for (String value : values) {
-            list.add(NbtString.of(value));
+            list.add(StringTag.valueOf(value));
         }
         return list;
     }
 
-    private static void readStrings(NbtList list, List<String> target) {
+    private static void readStrings(ListTag list, List<String> target) {
         for (int index = 0; index < list.size(); index++) {
-            String value = list.getString(index, "");
+            String value = list.getStringOr(index, "");
             if (!value.isBlank() && !target.contains(value)) {
                 target.add(value);
             }
         }
     }
 
-    private static NbtList writeProgress(Map<String, TaskProgress> progress) {
-        NbtList list = new NbtList();
+    private static ListTag writeProgress(Map<String, TaskProgress> progress) {
+        ListTag list = new ListTag();
         progress.values().stream()
                 .sorted((left, right) -> left.getTaskId().compareTo(right.getTaskId()))
                 .forEach(entry -> list.add(entry.toNbt()));
@@ -742,9 +741,9 @@ public final class PlayerBountyData {
     }
 
     private static void readProgress(
-            NbtList list, Map<String, TaskProgress> target) {
+            ListTag list, Map<String, TaskProgress> target) {
         for (int index = 0; index < list.size(); index++) {
-            NbtCompound progressNbt = list.getCompound(index).orElse(null);
+            CompoundTag progressNbt = list.getCompound(index).orElse(null);
             if (progressNbt == null) {
                 continue;
             }

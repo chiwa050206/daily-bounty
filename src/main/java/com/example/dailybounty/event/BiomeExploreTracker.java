@@ -2,7 +2,7 @@ package com.example.dailybounty.event;
 
 import com.example.dailybounty.task.TaskService;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * Samples each online player's current biome once every five seconds.
@@ -24,13 +24,13 @@ public final class BiomeExploreTracker {
             }
             tickCounter = 0;
 
-            for (ServerPlayerEntity player
-                    : server.getPlayerManager().getPlayerList()) {
-                player.getEntityWorld()
-                        .getBiome(player.getBlockPos())
-                        .getKey()
+            for (ServerPlayer player
+                    : server.getPlayerList().getPlayers()) {
+                player.level()
+                        .getBiome(player.blockPosition())
+                        .unwrapKey()
                         .ifPresent(key -> TaskService.onBiomeVisited(
-                                player, key.getValue()));
+                                player, key.identifier()));
             }
         });
     }

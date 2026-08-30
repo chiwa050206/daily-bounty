@@ -3,9 +3,8 @@ package com.example.dailybounty.event;
 import com.example.dailybounty.task.TaskService;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.stat.Stats;
-
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -30,7 +29,7 @@ public final class FishingProgressTracker {
         ServerPlayConnectionEvents.JOIN.register(
                 (handler, sender, server) -> resetBaseline(handler.getPlayer()));
         ServerPlayConnectionEvents.DISCONNECT.register(
-                (handler, server) -> BASELINES.remove(handler.getPlayer().getUuid()));
+                (handler, server) -> BASELINES.remove(handler.getPlayer().getUUID()));
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (++tickCounter < 20) {
@@ -39,28 +38,28 @@ public final class FishingProgressTracker {
             tickCounter = 0;
 
             Set<UUID> online = new HashSet<>();
-            for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
-                online.add(player.getUuid());
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                online.add(player.getUUID());
                 sample(player);
             }
             BASELINES.keySet().removeIf(id -> !online.contains(id));
         });
     }
 
-    public static void resetBaseline(ServerPlayerEntity player) {
-        BASELINES.put(player.getUuid(), fishCaughtStat(player));
+    public static void resetBaseline(ServerPlayer player) {
+        BASELINES.put(player.getUUID(), fishCaughtStat(player));
     }
 
-    private static void sample(ServerPlayerEntity player) {
+    private static void sample(ServerPlayer player) {
         int current = fishCaughtStat(player);
-        Integer previous = BASELINES.put(player.getUuid(), current);
+        Integer previous = BASELINES.put(player.getUUID(), current);
         if (previous == null || current <= previous) {
             return;
         }
         TaskService.onFishCaught(player, current - previous);
     }
 
-    private static int fishCaughtStat(ServerPlayerEntity player) {
-        return player.getStatHandler().getStat(Stats.CUSTOM, Stats.FISH_CAUGHT);
+    private static int fishCaughtStat(ServerPlayer player) {
+        return player.getStats().getValue(Stats.CUSTOM, Stats.FISH_CAUGHT);
     }
 }

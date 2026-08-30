@@ -1,10 +1,10 @@
 package com.example.dailybounty.util;
 
-import net.minecraft.text.ClickEvent;
-import net.minecraft.text.HoverEvent;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
 
 /**
  * Centralizes the first version's hard-coded messages so later translation is
@@ -14,69 +14,69 @@ public final class TextUtil {
     private TextUtil() {
     }
 
-    public static MutableText prefix() {
-        return Text.literal("[每日悬赏] ").formatted(Formatting.GOLD);
+    public static MutableComponent prefix() {
+        return Component.literal("[每日悬赏] ").withStyle(ChatFormatting.GOLD);
     }
 
-    public static Text info(String message) {
-        return prefix().append(Text.literal(message).formatted(Formatting.YELLOW));
+    public static Component info(String message) {
+        return prefix().append(Component.literal(message).withStyle(ChatFormatting.YELLOW));
     }
 
-    public static Text success(String message) {
-        return prefix().append(Text.literal(message).formatted(Formatting.GREEN));
+    public static Component success(String message) {
+        return prefix().append(Component.literal(message).withStyle(ChatFormatting.GREEN));
     }
 
-    public static Text error(String message) {
-        return prefix().append(Text.literal(message).formatted(Formatting.RED));
+    public static Component error(String message) {
+        return prefix().append(Component.literal(message).withStyle(ChatFormatting.RED));
     }
 
-    public static Text taskCompleted(String title, String taskId) {
+    public static Component taskCompleted(String title, String taskId) {
         String command = "/bounty claim " + taskId;
-        MutableText button = Text.literal("[领取奖励]").styled(style -> style
-                .withColor(Formatting.GREEN)
-                .withUnderline(true)
+        MutableComponent button = Component.literal("[领取奖励]").withStyle(style -> style
+                .withColor(ChatFormatting.GREEN)
+                .withUnderlined(true)
                 .withClickEvent(new ClickEvent.RunCommand(command))
                 .withHoverEvent(new HoverEvent.ShowText(
-                        Text.literal("点击领取该任务奖励\n" + command)))
+                        Component.literal("点击领取该任务奖励\n" + command)))
                 .withInsertion(command));
         return prefix()
-                .append(Text.literal("任务完成：" + title
+                .append(Component.literal("任务完成：" + title
                         + "，手动命令：" + command + " ")
-                        .formatted(Formatting.GREEN))
+                        .withStyle(ChatFormatting.GREEN))
                 .append(button);
     }
 
-    public static Text claimableReminder(int count) {
+    public static Component claimableReminder(int count) {
         String command = "/bounty claimall";
-        MutableText button = Text.literal("[领取全部]").styled(style -> style
-                .withColor(Formatting.GREEN)
-                .withUnderline(true)
+        MutableComponent button = Component.literal("[领取全部]").withStyle(style -> style
+                .withColor(ChatFormatting.GREEN)
+                .withUnderlined(true)
                 .withClickEvent(new ClickEvent.RunCommand(command))
                 .withHoverEvent(new HoverEvent.ShowText(
-                        Text.literal("领取所有已完成悬赏奖励\n" + command)))
+                        Component.literal("领取所有已完成悬赏奖励\n" + command)))
                 .withInsertion(command));
         return prefix()
-                .append(Text.literal("你有 " + count + " 个悬赏奖励可领取。")
-                        .formatted(Formatting.YELLOW))
-                .append(Text.literal(" "))
+                .append(Component.literal("你有 " + count + " 个悬赏奖励可领取。")
+                        .withStyle(ChatFormatting.YELLOW))
+                .append(Component.literal(" "))
                 .append(button)
-                .append(Text.literal(" 或输入 " + command + "。")
-                        .formatted(Formatting.GRAY));
+                .append(Component.literal(" 或输入 " + command + "。")
+                        .withStyle(ChatFormatting.GRAY));
     }
 
-    public static MutableText taskLine(String period, String title, String id,
+    public static MutableComponent taskLine(String period, String title, String id,
                                        int progress, int amount, boolean claimed) {
-        Formatting stateColor = claimed ? Formatting.GRAY
-                : progress >= amount ? Formatting.GREEN : Formatting.WHITE;
+        ChatFormatting stateColor = claimed ? ChatFormatting.GRAY
+                : progress >= amount ? ChatFormatting.GREEN : ChatFormatting.WHITE;
         String state = claimed ? "已领取" : progress >= amount ? "可领取" : "进行中";
-        MutableText line = Text.literal("  [" + period + "] ").formatted(Formatting.AQUA)
-                .append(Text.literal(title).formatted(stateColor))
-                .append(Text.literal(" (" + id + ") - "
+        MutableComponent line = Component.literal("  [" + period + "] ").withStyle(ChatFormatting.AQUA)
+                .append(Component.literal(title).withStyle(stateColor))
+                .append(Component.literal(" (" + id + ") - "
                         + progress + "/" + amount + " - " + state)
-                        .formatted(Formatting.GRAY));
+                        .withStyle(ChatFormatting.GRAY));
         if (!claimed && progress >= amount) {
-            line.append(Text.literal("，输入 /bounty claim " + id)
-                    .formatted(Formatting.GOLD));
+            line.append(Component.literal("，输入 /bounty claim " + id)
+                    .withStyle(ChatFormatting.GOLD));
         }
         return line;
     }

@@ -13,7 +13,7 @@ import com.example.dailybounty.network.BountyEditorNetworking;
 import com.example.dailybounty.network.BountyGuiNetworking;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.minecraft.registry.DynamicRegistryManager;
+import net.minecraft.core.RegistryAccess;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -42,7 +42,7 @@ public final class DailyBountyMod implements ModInitializer {
         BiomeExploreTracker.register();
         BountyNotificationTracker.register();
         ServerLifecycleEvents.SERVER_STARTED.register(
-                server -> config.bindRuntimeRegistries(server.getRegistryManager()));
+                server -> config.bindRuntimeRegistries(server.registryAccess()));
         LOGGER.info("Daily Bounty initialized.");
     }
 
@@ -58,7 +58,7 @@ public final class DailyBountyMod implements ModInitializer {
      * Reloads the live file without fallback and publishes it only after
      * static and runtime registry validation complete.
      */
-    public static void reloadConfigStrict(DynamicRegistryManager registryManager)
+    public static void reloadConfigStrict(RegistryAccess registryManager)
             throws IOException {
         BountyConfig loaded = BountyConfig.readValidated(BountyConfig.getPath());
         loaded.bindRuntimeRegistries(registryManager);

@@ -1,11 +1,10 @@
 package com.example.dailybounty.task;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.CropBlock;
-
 import java.util.Set;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Stable first-version rules for player-harvested vanilla crops.
@@ -39,13 +38,13 @@ public final class HarvestCropRules {
                 || block == Blocks.CARROTS
                 || block == Blocks.POTATOES
                 || block == Blocks.BEETROOTS) {
-            return block instanceof CropBlock crop && crop.isMature(state);
+            return block instanceof CropBlock crop && crop.isMaxAge(state);
         }
         if (block == Blocks.PUMPKIN || block == Blocks.MELON) {
             return true;
         }
         if (block == Blocks.SUGAR_CANE || block == Blocks.BAMBOO) {
-            return stateBelow.isOf(block);
+            return stateBelow.is(block);
         }
         return false;
     }

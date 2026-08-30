@@ -1,6 +1,6 @@
 package com.example.dailybounty.data;
 
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 
 /**
  * Compact snapshot of one successfully claimed bounty.
@@ -35,8 +35,8 @@ public record ClaimHistoryEntry(
         cycleKey = compact(cycleKey, 64);
     }
 
-    public NbtCompound toNbt() {
-        NbtCompound nbt = new NbtCompound();
+    public CompoundTag toNbt() {
+        CompoundTag nbt = new CompoundTag();
         nbt.putLong("Timestamp", timestampMillis);
         nbt.putString("TaskId", taskId);
         nbt.putString("TaskTitle", taskTitle);
@@ -51,19 +51,19 @@ public record ClaimHistoryEntry(
         return nbt;
     }
 
-    public static ClaimHistoryEntry fromNbt(NbtCompound nbt) {
+    public static ClaimHistoryEntry fromNbt(CompoundTag nbt) {
         return new ClaimHistoryEntry(
-                nbt.getLong("Timestamp", 0L),
-                nbt.getString("TaskId", ""),
-                nbt.getString("TaskTitle", ""),
-                nbt.getString("Period", ""),
-                nbt.getString("TaskType", ""),
-                nbt.getString("Category", ""),
-                nbt.getInt("Reputation", 0),
-                nbt.getString("RewardSummary", ""),
-                nbt.getString("RewardProfile", ""),
-                nbt.getString("ClaimMode", ""),
-                nbt.getString("CycleKey", ""));
+                nbt.getLongOr("Timestamp", 0L),
+                nbt.getStringOr("TaskId", ""),
+                nbt.getStringOr("TaskTitle", ""),
+                nbt.getStringOr("Period", ""),
+                nbt.getStringOr("TaskType", ""),
+                nbt.getStringOr("Category", ""),
+                nbt.getIntOr("Reputation", 0),
+                nbt.getStringOr("RewardSummary", ""),
+                nbt.getStringOr("RewardProfile", ""),
+                nbt.getStringOr("ClaimMode", ""),
+                nbt.getStringOr("CycleKey", ""));
     }
 
     private static String compact(String value, int maximumLength) {

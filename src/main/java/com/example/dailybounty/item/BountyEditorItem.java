@@ -1,76 +1,75 @@
 package com.example.dailybounty.item;
 
 import com.example.dailybounty.network.BountyEditorNetworking;
-import net.minecraft.command.DefaultPermissions;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.component.type.TooltipDisplayComponent;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.text.Text;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Hand;
-import net.minecraft.world.World;
-
 import java.util.function.Consumer;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.level.Level;
 
 /**
  * Admin-only entry item for the in-game task config editor.
  */
 public final class BountyEditorItem extends Item {
-    public BountyEditorItem(Settings settings) {
+    public BountyEditorItem(Properties settings) {
         super(settings);
     }
 
     @Override
     public void inventoryTick(
             ItemStack stack,
-            ServerWorld world,
+            ServerLevel world,
             Entity entity,
             EquipmentSlot slot) {
         super.inventoryTick(stack, world, entity, slot);
-        if (stack.isEmpty() || !(entity instanceof ServerPlayerEntity player)) {
+        if (stack.isEmpty() || !(entity instanceof ServerPlayer player)) {
             return;
         }
         if (canHoldEditor(player)) {
             return;
         }
         stack.setCount(0);
-        player.sendMessage(Text.literal("悬赏编辑器只能由创造模式管理员持有。")
-                .formatted(Formatting.RED), false);
+        player.displayClientMessage(Component.literal("悬赏编辑器只能由创造模式管理员持有。")
+                .withStyle(ChatFormatting.RED), false);
     }
 
     @Override
-    public ActionResult use(
-            World world, PlayerEntity user, Hand hand) {
-        if (!world.isClient() && user instanceof ServerPlayerEntity player) {
+    public InteractionResult use(
+            Level world, Player user, InteractionHand hand) {
+        if (!world.isClientSide() && user instanceof ServerPlayer player) {
             BountyEditorNetworking.open(player);
         }
-        return ActionResult.SUCCESS;
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public void appendTooltip(
+    public void appendHoverText(
             ItemStack stack,
             TooltipContext context,
-            TooltipDisplayComponent displayComponent,
-            Consumer<Text> textConsumer,
-            TooltipType type) {
-        textConsumer.accept(Text.literal("整合包作者/管理员配置工具")
-                .formatted(Formatting.GOLD));
-        textConsumer.accept(Text.literal("仅创造模式 + OP 2 可打开")
-                .formatted(Formatting.RED));
-        textConsumer.accept(Text.literal("不参与普通玩家悬赏流程")
-                .formatted(Formatting.GRAY));
+            TooltipDisplay displayComponent,
+            Consumer<Component> textConsumer,
+            TooltipFlag type) {
+        textConsumer.accept(Component.literal("整合包作者/管理员配置工具")
+                .withStyle(ChatFormatting.GOLD));
+        textConsumer.accept(Component.literal("仅创造模式 + OP 2 可打开")
+                .withStyle(ChatFormatting.RED));
+        textConsumer.accept(Component.literal("不参与普通玩家悬赏流程")
+                .withStyle(ChatFormatting.GRAY));
     }
 
-    private static boolean canHoldEditor(ServerPlayerEntity player) {
+    private static boolean canHoldEditor(ServerPlayer player) {
         return player.isCreative()
-                && player.getPermissions().hasPermission(DefaultPermissions.GAMEMASTERS);
+                && player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
     }
 }

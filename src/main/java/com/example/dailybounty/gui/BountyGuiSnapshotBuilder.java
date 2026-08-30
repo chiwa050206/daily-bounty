@@ -11,8 +11,6 @@ import com.example.dailybounty.data.TaskProgress;
 import com.example.dailybounty.reputation.ReputationService;
 import com.example.dailybounty.task.TaskService;
 import com.example.dailybounty.task.TaskType;
-import net.minecraft.server.network.ServerPlayerEntity;
-
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -20,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * Converts authoritative server state into display-ready custom GUI data.
@@ -31,9 +30,9 @@ public final class BountyGuiSnapshotBuilder {
     private BountyGuiSnapshotBuilder() {
     }
 
-    public static BountyGuiSnapshot build(ServerPlayerEntity player) {
+    public static BountyGuiSnapshot build(ServerPlayer player) {
         BountyConfig config = DailyBountyMod.getConfig();
-        PlayerBountyData data = BountyStateManager.get(player.getEntityWorld().getServer())
+        PlayerBountyData data = BountyStateManager.get(player.level().getServer())
                 .getOrCreatePlayer(player, config);
         TaskService.BountySummary summary =
                 TaskService.bountySummary(config, data);

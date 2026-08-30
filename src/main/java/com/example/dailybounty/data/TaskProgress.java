@@ -1,6 +1,6 @@
 package com.example.dailybounty.data;
 
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
 
 /**
  * Mutable progress for one task in the current refresh period.
@@ -79,8 +79,8 @@ public final class TaskProgress {
         lastNotifiedMilestone = milestone;
     }
 
-    NbtCompound toNbt() {
-        NbtCompound nbt = new NbtCompound();
+    CompoundTag toNbt() {
+        CompoundTag nbt = new CompoundTag();
         nbt.putString("TaskId", taskId);
         nbt.putInt("Progress", progress);
         nbt.putBoolean("Completed", completed);
@@ -89,13 +89,13 @@ public final class TaskProgress {
         return nbt;
     }
 
-    static TaskProgress fromNbt(NbtCompound nbt) {
+    static TaskProgress fromNbt(CompoundTag nbt) {
         return new TaskProgress(
-                nbt.getString("TaskId", ""),
-                nbt.getInt("Progress", 0),
-                nbt.getBoolean("Completed", false),
-                nbt.getBoolean("Claimed", false),
-                nbt.getInt("LastNotifiedMilestone", 0)
+                nbt.getStringOr("TaskId", ""),
+                nbt.getIntOr("Progress", 0),
+                nbt.getBooleanOr("Completed", false),
+                nbt.getBooleanOr("Claimed", false),
+                nbt.getIntOr("LastNotifiedMilestone", 0)
         );
     }
 }

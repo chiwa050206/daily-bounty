@@ -1,12 +1,11 @@
 package com.example.dailybounty.util;
 
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.server.network.ServerPlayerEntity;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Exact-item inventory operations used by submit_item tasks.
@@ -18,12 +17,12 @@ public final class InventoryUtil {
     private InventoryUtil() {
     }
 
-    public static int count(ServerPlayerEntity player, Item item) {
-        PlayerInventory inventory = player.getInventory();
+    public static int count(ServerPlayer player, Item item) {
+        Inventory inventory = player.getInventory();
         long total = 0;
-        for (int slot = 0; slot < inventory.size(); slot++) {
-            ItemStack stack = inventory.getStack(slot);
-            if (!stack.isEmpty() && stack.isOf(item)) {
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            if (!stack.isEmpty() && stack.is(item)) {
                 total += stack.getCount();
             }
         }
@@ -34,12 +33,12 @@ public final class InventoryUtil {
      * Removes up to {@code requested} matching items and returns the amount
      * removed. Every touched slot is snapshotted and restored if removal fails.
      */
-    public static int remove(ServerPlayerEntity player, Item item, int requested) {
+    public static int remove(ServerPlayer player, Item item, int requested) {
         if (requested <= 0) {
             return 0;
         }
 
-        PlayerInventory inventory = player.getInventory();
+        Inventory inventory = player.getInventory();
         int toRemove = Math.min(requested, count(player, item));
         if (toRemove <= 0) {
             return 0;
@@ -48,16 +47,16 @@ public final class InventoryUtil {
         List<SlotSnapshot> snapshots = new ArrayList<>();
         int remaining = toRemove;
         try {
-            for (int slot = 0; slot < inventory.size() && remaining > 0; slot++) {
-                ItemStack stack = inventory.getStack(slot);
-                if (stack.isEmpty() || !stack.isOf(item)) {
+            for (int slot = 0; slot < inventory.getContainerSize() && remaining > 0; slot++) {
+                ItemStack stack = inventory.getItem(slot);
+                if (stack.isEmpty() || !stack.is(item)) {
                     continue;
                 }
                 snapshots.add(new SlotSnapshot(slot, stack.copy()));
                 int removed = Math.min(remaining, stack.getCount());
-                stack.decrement(removed);
+                stack.shrink(removed);
                 if (stack.isEmpty()) {
-                    inventory.setStack(slot, ItemStack.EMPTY);
+                    inventory.setItem(slot, ItemStack.EMPTY);
                 }
                 remaining -= removed;
             }
@@ -65,15 +64,15 @@ public final class InventoryUtil {
                 throw new IllegalStateException(
                         "Inventory changed while removing submitted items");
             }
-            inventory.markDirty();
-            player.currentScreenHandler.sendContentUpdates();
+            inventory.setChanged();
+            player.containerMenu.broadcastChanges();
             return toRemove;
         } catch (RuntimeException exception) {
             for (SlotSnapshot snapshot : snapshots) {
-                inventory.setStack(snapshot.slot(), snapshot.original().copy());
+                inventory.setItem(snapshot.slot(), snapshot.original().copy());
             }
-            inventory.markDirty();
-            player.currentScreenHandler.sendContentUpdates();
+            inventory.setChanged();
+            player.containerMenu.broadcastChanges();
             throw exception;
         }
     }

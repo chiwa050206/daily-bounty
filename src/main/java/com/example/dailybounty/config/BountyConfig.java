@@ -7,15 +7,14 @@ import com.example.dailybounty.task.TaskType;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.block.Block;
-import net.minecraft.entity.EntityType;
-import net.minecraft.item.Item;
-import net.minecraft.registry.DynamicRegistryManager;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.tag.TagKey;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
@@ -121,9 +120,9 @@ public final class BountyConfig {
      * Biomes are data-driven in 1.21.1, so their exact IDs can only be
      * validated after the server's dynamic registries are available.
      */
-    public void bindRuntimeRegistries(DynamicRegistryManager registryManager) {
+    public void bindRuntimeRegistries(RegistryAccess registryManager) {
         availableBiomeIds = Set.copyOf(
-                registryManager.getOrThrow(RegistryKeys.BIOME).getIds());
+                registryManager.lookupOrThrow(Registries.BIOME).keySet());
         dailyPool = filterUnavailableBiomeTasks(dailyPool, "dailyPool");
         weeklyPool = filterUnavailableBiomeTasks(weeklyPool, "weeklyPool");
         daily = filterUnavailableBiomeTasks(daily, "daily");
@@ -591,14 +590,14 @@ public final class BountyConfig {
         }
         if (!tagTarget) {
             return switch (task.type) {
-                case KILL_ENTITY -> Registries.ENTITY_TYPE.containsId(id);
-                case MINE_BLOCK, HARVEST_CROP -> Registries.BLOCK.containsId(id);
+                case KILL_ENTITY -> BuiltInRegistries.ENTITY_TYPE.containsKey(id);
+                case MINE_BLOCK, HARVEST_CROP -> BuiltInRegistries.BLOCK.containsKey(id);
                 case FISHING -> false;
                 case EXPLORE_BIOME ->
                         availableBiomeIds == null || availableBiomeIds.contains(id);
                 case VILLAGER_TRADE -> false;
                 case SUBMIT_ITEM, COLLECT_ITEM, CRAFT_ITEM ->
-                        Registries.ITEM.containsId(id);
+                        BuiltInRegistries.ITEM.containsKey(id);
             };
         }
         if (task.type == TaskType.KILL_ENTITY && id.toString().equals("minecraft:hostile")) {
@@ -606,13 +605,13 @@ public final class BountyConfig {
         }
         return switch (task.type) {
             case KILL_ENTITY -> {
-                TagKey<EntityType<?>> tag = TagKey.of(RegistryKeys.ENTITY_TYPE, id);
-                yield Registries.ENTITY_TYPE.iterateEntries(tag)
+                TagKey<EntityType<?>> tag = TagKey.create(Registries.ENTITY_TYPE, id);
+                yield BuiltInRegistries.ENTITY_TYPE.getTagOrEmpty(tag)
                         .iterator().hasNext();
             }
             case MINE_BLOCK -> {
-                TagKey<Block> tag = TagKey.of(RegistryKeys.BLOCK, id);
-                yield Registries.BLOCK.iterateEntries(tag)
+                TagKey<Block> tag = TagKey.create(Registries.BLOCK, id);
+                yield BuiltInRegistries.BLOCK.getTagOrEmpty(tag)
                         .iterator().hasNext();
             }
             case HARVEST_CROP -> false;
@@ -620,8 +619,8 @@ public final class BountyConfig {
             case EXPLORE_BIOME -> false;
             case VILLAGER_TRADE -> false;
             case FISHING, COLLECT_ITEM, CRAFT_ITEM -> {
-                TagKey<Item> tag = TagKey.of(RegistryKeys.ITEM, id);
-                yield Registries.ITEM.iterateEntries(tag)
+                TagKey<Item> tag = TagKey.create(Registries.ITEM, id);
+                yield BuiltInRegistries.ITEM.getTagOrEmpty(tag)
                         .iterator().hasNext();
             }
         };
@@ -668,7 +667,7 @@ public final class BountyConfig {
         for (RewardDefinition reward : rewards) {
             if (reward.type == RewardDefinition.RewardType.ITEM) {
                 Identifier id = Identifier.tryParse(reward.item);
-                if (id == null || !Registries.ITEM.containsId(id)) {
+                if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) {
                     return false;
                 }
             }

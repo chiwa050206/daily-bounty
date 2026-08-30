@@ -12,22 +12,6 @@ import com.example.dailybounty.reputation.ReputationService;
 import com.example.dailybounty.task.TaskService;
 import com.example.dailybounty.task.TaskType;
 import com.example.dailybounty.util.TextUtil;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.LoreComponent;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.screen.GenericContainerScreenHandler;
-import net.minecraft.screen.ScreenHandlerType;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -36,13 +20,28 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.IntConsumer;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemLore;
 
 /**
  * Read-only server-side 9x6 menu. The client receives the vanilla generic
  * container type; every inventory mutation action is rejected on the server.
  */
 public final class BountyMenuScreenHandler
-        extends GenericContainerScreenHandler {
+        extends ChestMenu {
     private static final int MENU_SIZE = 54;
     private static final int[] TASK_SLOTS = {
             10, 11, 12, 13, 14, 15, 16,
@@ -54,8 +53,8 @@ public final class BountyMenuScreenHandler
     private static final DateTimeFormatter HISTORY_TIME_FORMAT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
-    private final ServerPlayerEntity player;
-    private final SimpleInventory menuInventory;
+    private final ServerPlayer player;
+    private final SimpleContainer menuInventory;
     private final Map<Integer, IntConsumer> actions = new HashMap<>();
     private Page page = Page.MAIN;
     private boolean detailWeekly;
@@ -64,17 +63,17 @@ public final class BountyMenuScreenHandler
 
     public BountyMenuScreenHandler(
             int syncId,
-            PlayerInventory playerInventory,
-            ServerPlayerEntity player) {
-        this(syncId, playerInventory, player, new SimpleInventory(MENU_SIZE));
+            Inventory playerInventory,
+            ServerPlayer player) {
+        this(syncId, playerInventory, player, new SimpleContainer(MENU_SIZE));
     }
 
     private BountyMenuScreenHandler(
             int syncId,
-            PlayerInventory playerInventory,
-            ServerPlayerEntity player,
-            SimpleInventory inventory) {
-        super(ScreenHandlerType.GENERIC_9X6,
+            Inventory playerInventory,
+            ServerPlayer player,
+            SimpleContainer inventory) {
+        super(MenuType.GENERIC_9x6,
                 syncId, playerInventory, inventory, 6);
         this.player = player;
         this.menuInventory = inventory;
@@ -82,17 +81,17 @@ public final class BountyMenuScreenHandler
     }
 
     @Override
-    public void onSlotClick(
+    public void clicked(
             int slotIndex,
             int button,
-            SlotActionType actionType,
-            PlayerEntity clickingPlayer) {
+            ClickType actionType,
+            Player clickingPlayer) {
         if (clickingPlayer == player
                 && slotIndex >= 0
                 && slotIndex < MENU_SIZE
-                && actionType == SlotActionType.PICKUP
+                && actionType == ClickType.PICKUP
                 && (button == 0 || button == 1)
-                && getCursorStack().isEmpty()) {
+                && getCarried().isEmpty()) {
             IntConsumer action = actions.get(slotIndex);
             if (action != null) {
                 try {
@@ -101,35 +100,35 @@ public final class BountyMenuScreenHandler
                     DailyBountyMod.LOGGER.error(
                             "Could not handle bounty GUI click for {}",
                             player.getGameProfile().name(), exception);
-                    player.sendMessage(
+                    player.displayClientMessage(
                             TextUtil.error("悬赏菜单刷新失败，请重新输入 /bounty gui。"),
                             false);
                     showMain();
                 }
             }
         }
-        if (player.currentScreenHandler == this) {
-            updateToClient();
+        if (player.containerMenu == this) {
+            broadcastFullState();
         }
     }
 
     @Override
-    public ItemStack quickMove(PlayerEntity player, int slot) {
+    public ItemStack quickMoveStack(Player player, int slot) {
         return ItemStack.EMPTY;
     }
 
     @Override
-    public boolean canInsertIntoSlot(ItemStack stack, Slot slot) {
+    public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) {
         return false;
     }
 
     @Override
-    public boolean canInsertIntoSlot(Slot slot) {
+    public boolean canDragTo(Slot slot) {
         return false;
     }
 
     @Override
-    public boolean canUse(PlayerEntity player) {
+    public boolean stillValid(Player player) {
         return player == this.player && player.isAlive();
     }
 
@@ -141,30 +140,30 @@ public final class BountyMenuScreenHandler
         ReputationService.RankInfo rank =
                 ReputationService.rankFor(data.getReputationTotal());
 
-        button(10, Items.BOOK, "每日悬赏", Formatting.GOLD, List.of(
+        button(10, Items.BOOK, "每日悬赏", ChatFormatting.GOLD, List.of(
                 "完成 " + summary.dailyCompleted() + "/" + summary.dailyTotal(),
                 "查看当前每日任务"), ignored -> showTaskList(false));
-        button(12, Items.CLOCK, "每周悬赏", Formatting.AQUA, List.of(
+        button(12, Items.CLOCK, "每周悬赏", ChatFormatting.AQUA, List.of(
                 "完成 " + summary.weeklyCompleted() + "/" + summary.weeklyTotal(),
                 "查看当前每周任务"), ignored -> showTaskList(true));
-        button(14, Items.CHEST, "可领取奖励", Formatting.GREEN, List.of(
+        button(14, Items.CHEST, "可领取奖励", ChatFormatting.GREEN, List.of(
                 "当前可领取 " + summary.claimable() + " 个",
                 "点击查看并领取"), ignored -> showClaimable());
-        button(16, Items.MAP, "未完成任务", Formatting.YELLOW, List.of(
+        button(16, Items.MAP, "未完成任务", ChatFormatting.YELLOW, List.of(
                 "查看仍在进行中的任务"), ignored -> showTodo());
-        button(28, Items.EMERALD, "声望统计", Formatting.GREEN, List.of(
+        button(28, Items.EMERALD, "声望统计", ChatFormatting.GREEN, List.of(
                 "等级：" + rank.title(),
                 "声望：" + data.getReputationTotal()), ignored -> showStats());
-        button(30, Items.PAPER, "领取历史", Formatting.WHITE, List.of(
+        button(30, Items.PAPER, "领取历史", ChatFormatting.WHITE, List.of(
                 "最近保存 " + data.getClaimHistory().size() + " 条",
                 "每名玩家最多 50 条"), ignored -> showHistory(1));
         button(32, Items.REDSTONE_TORCH, "提醒设置",
                 data.isBountyNotifyEnabled()
-                        ? Formatting.GREEN : Formatting.RED,
+                        ? ChatFormatting.GREEN : ChatFormatting.RED,
                 List.of("当前提醒："
                         + (data.isBountyNotifyEnabled() ? "开启" : "关闭")),
                 ignored -> showNotify());
-        button(34, Items.WRITABLE_BOOK, "帮助", Formatting.AQUA, List.of(
+        button(34, Items.WRITABLE_BOOK, "帮助", ChatFormatting.AQUA, List.of(
                 "查看菜单与命令说明"), ignored -> showHelp());
         closeButton(49);
         finish();
@@ -179,7 +178,7 @@ public final class BountyMenuScreenHandler
                 : TaskService.currentDailyTasks(config, data);
 
         if (tasks.isEmpty()) {
-            info(22, Items.BARRIER, "当前没有任务", Formatting.GRAY,
+            info(22, Items.BARRIER, "当前没有任务", ChatFormatting.GRAY,
                     List.of("配置或当前周期没有可显示任务"));
         } else {
             for (int index = 0;
@@ -207,7 +206,7 @@ public final class BountyMenuScreenHandler
         }
         mainButton(45);
         refreshButton(48, () -> showTaskList(weekly));
-        button(50, Items.CHEST, "可领取", Formatting.GREEN,
+        button(50, Items.CHEST, "可领取", ChatFormatting.GREEN,
                 List.of("查看全部可领取任务"), ignored -> showClaimable());
         claimAllButton(52, () -> showTaskList(weekly));
         closeButton(53);
@@ -222,7 +221,7 @@ public final class BountyMenuScreenHandler
         PlayerBountyData data = data();
         TaskDefinition task = findCurrentTask(taskId, weekly, config, data);
         if (task == null) {
-            player.sendMessage(TextUtil.info(
+            player.displayClientMessage(TextUtil.info(
                     "该任务已因刷新、重抽或重置发生变化，已返回主菜单。"), false);
             showMain();
             return;
@@ -245,7 +244,7 @@ public final class BountyMenuScreenHandler
         info(22, taskIcon(task), task.title, statusColor(progress), details);
 
         if (isClaimable(progress)) {
-            button(31, Items.EMERALD, "领取奖励", Formatting.GREEN,
+            button(31, Items.EMERALD, "领取奖励", ChatFormatting.GREEN,
                     List.of("复用 /bounty claim " + task.id),
                     ignored -> {
                         TaskService.claim(player, task.id);
@@ -254,18 +253,18 @@ public final class BountyMenuScreenHandler
         } else if (progress != null
                 && !progress.isCompleted()
                 && task.type == TaskType.SUBMIT_ITEM) {
-            button(31, Items.HOPPER, "提交物品", Formatting.YELLOW, List.of(
+            button(31, Items.HOPPER, "提交物品", ChatFormatting.YELLOW, List.of(
                     "提交背包中的目标物品",
                     "最多提交任务剩余需求"), ignored -> {
                         TaskService.submit(player, task.id, null);
                         showDetail(task.id, weekly);
                     });
         } else if (progress != null && !progress.isCompleted()) {
-            info(31, Items.PAPER, "完成方式", Formatting.YELLOW,
+            info(31, Items.PAPER, "完成方式", ChatFormatting.YELLOW,
                     List.of("通过对应游戏行为推进任务"));
         }
 
-        button(45, Items.ARROW, "返回任务列表", Formatting.YELLOW,
+        button(45, Items.ARROW, "返回任务列表", ChatFormatting.YELLOW,
                 List.of(), ignored -> showTaskList(weekly));
         mainButton(46);
         refreshButton(49, () -> showDetail(task.id, weekly));
@@ -282,7 +281,7 @@ public final class BountyMenuScreenHandler
                         data.findProgress(entry.task().id)))
                 .toList();
         if (claimable.isEmpty()) {
-            info(22, Items.CHEST, "暂无可领取奖励", Formatting.GRAY,
+            info(22, Items.CHEST, "暂无可领取奖励", ChatFormatting.GRAY,
                     List.of("完成任务后可在这里领取"));
         } else {
             for (int index = 0;
@@ -291,7 +290,7 @@ public final class BountyMenuScreenHandler
                 PeriodTask entry = claimable.get(index);
                 TaskDefinition task = entry.task();
                 button(TASK_SLOTS[index], Items.EMERALD, task.title,
-                        Formatting.GREEN, List.of(
+                        ChatFormatting.GREEN, List.of(
                                 "周期：" + (entry.weekly() ? "每周" : "每日"),
                                 "分类：" + categoryName(task),
                                 "声望：+" + ReputationService.reputationFor(
@@ -322,7 +321,7 @@ public final class BountyMenuScreenHandler
                 .toList();
         if (todo.isEmpty()) {
             info(22, Items.LIME_STAINED_GLASS_PANE,
-                    "没有未完成任务", Formatting.GREEN,
+                    "没有未完成任务", ChatFormatting.GREEN,
                     List.of("可前往“可领取奖励”页面检查奖励"));
         } else {
             for (int index = 0;
@@ -332,7 +331,7 @@ public final class BountyMenuScreenHandler
                 TaskDefinition task = entry.task();
                 TaskProgress progress = data.findProgress(task.id);
                 button(TASK_SLOTS[index], taskIcon(task), task.title,
-                        Formatting.YELLOW, List.of(
+                        ChatFormatting.YELLOW, List.of(
                                 "周期：" + (entry.weekly() ? "每周" : "每日"),
                                 "分类：" + categoryName(task),
                                 "进度：" + progressText(task, progress),
@@ -343,7 +342,7 @@ public final class BountyMenuScreenHandler
         }
         mainButton(45);
         refreshButton(49, this::showTodo);
-        button(52, Items.CHEST, "可领取奖励", Formatting.GREEN,
+        button(52, Items.CHEST, "可领取奖励", ChatFormatting.GREEN,
                 List.of(), ignored -> showClaimable());
         closeButton(53);
         finish();
@@ -358,21 +357,21 @@ public final class BountyMenuScreenHandler
                 ? "已达到最高等级"
                 : rank.nextTitle() + "（还需 "
                         + rank.remaining(data.getReputationTotal()) + "）";
-        info(11, Items.EMERALD, "悬赏等级", Formatting.GREEN, List.of(
+        info(11, Items.EMERALD, "悬赏等级", ChatFormatting.GREEN, List.of(
                 "当前等级：" + rank.title(),
                 "当前声望：" + data.getReputationTotal(),
                 "下一等级：" + next));
-        info(13, Items.BOOK, "完成统计", Formatting.GOLD, List.of(
+        info(13, Items.BOOK, "完成统计", ChatFormatting.GOLD, List.of(
                 "总完成：" + data.getTotalCompleted(),
                 "每日：" + data.getDailyCompletedTotal(),
                 "每周：" + data.getWeeklyCompletedTotal(),
                 "挑战：" + data.getChallengeCompletedTotal()));
-        info(15, Items.PAPER, "最常完成分类", Formatting.AQUA,
+        info(15, Items.PAPER, "最常完成分类", ChatFormatting.AQUA,
                 List.of(mostCompletedCategory(data)));
-        info(31, Items.WRITABLE_BOOK, "完整文字统计", Formatting.WHITE,
+        info(31, Items.WRITABLE_BOOK, "完整文字统计", ChatFormatting.WHITE,
                 List.of("输入 /bounty stats 查看全部分类"));
         mainButton(45);
-        button(49, Items.PAPER, "打开领取历史", Formatting.WHITE,
+        button(49, Items.PAPER, "打开领取历史", ChatFormatting.WHITE,
                 List.of(), ignored -> showHistory(1));
         closeButton(53);
         finish();
@@ -385,7 +384,7 @@ public final class BountyMenuScreenHandler
         int totalPages = Math.max(1, (history.size() + 7) / 8);
         historyPage = Math.max(1, Math.min(requestedPage, totalPages));
         if (history.isEmpty()) {
-            info(22, Items.PAPER, "暂无领取历史", Formatting.GRAY,
+            info(22, Items.PAPER, "暂无领取历史", ChatFormatting.GRAY,
                     List.of("成功领取奖励后会显示在这里"));
         } else {
             int start = (historyPage - 1) * 8;
@@ -395,7 +394,7 @@ public final class BountyMenuScreenHandler
                 info(HISTORY_SLOTS[index - start], Items.PAPER,
                         entry.taskTitle().isBlank()
                                 ? entry.taskId() : entry.taskTitle(),
-                        Formatting.WHITE, List.of(
+                        ChatFormatting.WHITE, List.of(
                                 "时间：" + formatHistoryTime(
                                         entry.timestampMillis()),
                                 "周期：" + periodName(entry.period()),
@@ -407,14 +406,14 @@ public final class BountyMenuScreenHandler
             }
         }
         if (historyPage > 1) {
-            button(45, Items.ARROW, "上一页", Formatting.YELLOW,
+            button(45, Items.ARROW, "上一页", ChatFormatting.YELLOW,
                     List.of((historyPage - 1) + "/" + totalPages),
                     ignored -> showHistory(historyPage - 1));
         }
         mainButton(48);
         closeButton(49);
         if (historyPage < totalPages) {
-            button(53, Items.ARROW, "下一页", Formatting.YELLOW,
+            button(53, Items.ARROW, "下一页", ChatFormatting.YELLOW,
                     List.of((historyPage + 1) + "/" + totalPages),
                     ignored -> showHistory(historyPage + 1));
         }
@@ -426,19 +425,19 @@ public final class BountyMenuScreenHandler
         PlayerBountyData data = data();
         info(22, Items.REDSTONE_TORCH, "悬赏提醒",
                 data.isBountyNotifyEnabled()
-                        ? Formatting.GREEN : Formatting.RED,
+                        ? ChatFormatting.GREEN : ChatFormatting.RED,
                 List.of(
                         "当前：" + (data.isBountyNotifyEnabled()
                                 ? "开启" : "关闭"),
                         "登录后显示任务摘要",
                         "未领取奖励采用 10 分钟冷却提醒",
                         "日/周周期刷新时提醒一次"));
-        button(29, Items.LIME_DYE, "开启提醒", Formatting.GREEN,
+        button(29, Items.LIME_DYE, "开启提醒", ChatFormatting.GREEN,
                 List.of(), ignored -> {
                     TaskService.setNotifyEnabled(player, true);
                     showNotify();
                 });
-        button(33, Items.RED_DYE, "关闭提醒", Formatting.RED,
+        button(33, Items.RED_DYE, "关闭提醒", ChatFormatting.RED,
                 List.of(), ignored -> {
                     TaskService.setNotifyEnabled(player, false);
                     showNotify();
@@ -450,17 +449,17 @@ public final class BountyMenuScreenHandler
 
     private void showHelp() {
         begin(Page.HELP);
-        info(10, Items.BOOK, "基本玩法", Formatting.GOLD, List.of(
+        info(10, Items.BOOK, "基本玩法", ChatFormatting.GOLD, List.of(
                 "完成每日与每周任务",
                 "完成后领取奖励、声望并写入历史"));
-        info(12, Items.CHEST, "领取奖励", Formatting.GREEN, List.of(
+        info(12, Items.CHEST, "领取奖励", ChatFormatting.GREEN, List.of(
                 "/bounty claimall 领取全部",
                 "菜单领取复用相同安全逻辑"));
-        info(14, Items.WRITABLE_BOOK, "菜单与聊天版", Formatting.AQUA,
+        info(14, Items.WRITABLE_BOOK, "菜单与聊天版", ChatFormatting.AQUA,
                 List.of(
                         "/bounty gui 打开本菜单",
                         "/bounty board 打开聊天悬赏板"));
-        info(16, Items.EMERALD, "统计与历史", Formatting.GREEN, List.of(
+        info(16, Items.EMERALD, "统计与历史", ChatFormatting.GREEN, List.of(
                 "/bounty stats 查看完整统计",
                 "/bounty history 查看文字历史"));
         mainButton(45);
@@ -486,21 +485,21 @@ public final class BountyMenuScreenHandler
     private void begin(Page nextPage) {
         page = nextPage;
         actions.clear();
-        menuInventory.clear();
+        menuInventory.clearContent();
     }
 
     private void finish() {
-        sendContentUpdates();
+        broadcastChanges();
     }
 
     private void button(
             int slot,
             Item icon,
             String name,
-            Formatting color,
+            ChatFormatting color,
             List<String> lore,
             IntConsumer action) {
-        menuInventory.setStack(slot, displayStack(icon, name, color, lore));
+        menuInventory.setItem(slot, displayStack(icon, name, color, lore));
         actions.put(slot, action);
     }
 
@@ -508,46 +507,46 @@ public final class BountyMenuScreenHandler
             int slot,
             Item icon,
             String name,
-            Formatting color,
+            ChatFormatting color,
             List<String> lore) {
-        menuInventory.setStack(slot, displayStack(icon, name, color, lore));
+        menuInventory.setItem(slot, displayStack(icon, name, color, lore));
     }
 
     private ItemStack displayStack(
             Item icon,
             String name,
-            Formatting color,
+            ChatFormatting color,
             List<String> lore) {
         ItemStack stack = new ItemStack(icon);
-        stack.set(DataComponentTypes.CUSTOM_NAME,
-                Text.literal(name)
-                        .formatted(color)
-                        .styled(style -> style.withItalic(false)));
-        List<Text> loreLines = lore.stream()
+        stack.set(DataComponents.CUSTOM_NAME,
+                Component.literal(name)
+                        .withStyle(color)
+                        .withStyle(style -> style.withItalic(false)));
+        List<Component> loreLines = lore.stream()
                 .filter(line -> line != null && !line.isBlank())
-                .<Text>map(line -> Text.literal(line)
-                        .formatted(Formatting.GRAY)
-                        .styled(style -> style.withItalic(false)))
+                .<Component>map(line -> Component.literal(line)
+                        .withStyle(ChatFormatting.GRAY)
+                        .withStyle(style -> style.withItalic(false)))
                 .toList();
         if (!loreLines.isEmpty()) {
-            stack.set(DataComponentTypes.LORE, new LoreComponent(loreLines));
+            stack.set(DataComponents.LORE, new ItemLore(loreLines));
         }
         return stack;
     }
 
     private void mainButton(int slot) {
-        button(slot, Items.NETHER_STAR, "返回主菜单", Formatting.AQUA,
+        button(slot, Items.NETHER_STAR, "返回主菜单", ChatFormatting.AQUA,
                 List.of(), ignored -> showMain());
     }
 
     private void refreshButton(int slot, Runnable refresh) {
-        button(slot, Items.SUNFLOWER, "刷新", Formatting.YELLOW,
+        button(slot, Items.SUNFLOWER, "刷新", ChatFormatting.YELLOW,
                 List.of("重新读取当前任务状态"),
                 ignored -> refresh.run());
     }
 
     private void claimAllButton(int slot, Runnable afterClaim) {
-        button(slot, Items.EMERALD_BLOCK, "领取全部", Formatting.GREEN,
+        button(slot, Items.EMERALD_BLOCK, "领取全部", ChatFormatting.GREEN,
                 List.of("复用 /bounty claimall"), ignored -> {
                     TaskService.claimAll(player);
                     afterClaim.run();
@@ -555,8 +554,8 @@ public final class BountyMenuScreenHandler
     }
 
     private void closeButton(int slot) {
-        button(slot, Items.BARRIER, "关闭", Formatting.RED,
-                List.of(), ignored -> player.closeHandledScreen());
+        button(slot, Items.BARRIER, "关闭", ChatFormatting.RED,
+                List.of(), ignored -> player.closeContainer());
     }
 
     private BountyConfig config() {
@@ -564,7 +563,7 @@ public final class BountyMenuScreenHandler
     }
 
     private PlayerBountyData data() {
-        return BountyStateManager.get(player.getEntityWorld().getServer())
+        return BountyStateManager.get(player.level().getServer())
                 .getOrCreatePlayer(player, config());
     }
 
@@ -613,14 +612,14 @@ public final class BountyMenuScreenHandler
         return "进行中";
     }
 
-    private static Formatting statusColor(TaskProgress progress) {
+    private static ChatFormatting statusColor(TaskProgress progress) {
         if (progress != null && progress.isClaimed()) {
-            return Formatting.DARK_GRAY;
+            return ChatFormatting.DARK_GRAY;
         }
         if (progress != null && progress.isCompleted()) {
-            return Formatting.GREEN;
+            return ChatFormatting.GREEN;
         }
-        return Formatting.YELLOW;
+        return ChatFormatting.YELLOW;
     }
 
     private static String progressText(

@@ -1,58 +1,57 @@
 package com.example.dailybounty.item;
 
 import com.example.dailybounty.gui.BountyGuiService;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.component.type.TooltipDisplayComponent;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Hand;
-import net.minecraft.world.World;
-
 import java.util.function.Consumer;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.level.Level;
 
 /**
  * Non-consumable entry item for the existing bounty menu.
  */
 public final class BountyManualItem extends Item {
-    public BountyManualItem(Settings settings) {
+    public BountyManualItem(Properties settings) {
         super(settings);
     }
 
     @Override
-    public ActionResult use(
-            World world, PlayerEntity user, Hand hand) {
-        if (!world.isClient() && user instanceof ServerPlayerEntity player) {
+    public InteractionResult use(
+            Level world, Player user, InteractionHand hand) {
+        if (!world.isClientSide() && user instanceof ServerPlayer player) {
             BountyGuiService.open(player);
         }
-        return ActionResult.SUCCESS;
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public void appendTooltip(
+    public void appendHoverText(
             ItemStack stack,
             TooltipContext context,
-            TooltipDisplayComponent displayComponent,
-            Consumer<Text> textConsumer,
-            TooltipType type) {
-        textConsumer.accept(Text.translatable(
+            TooltipDisplay displayComponent,
+            Consumer<Component> textConsumer,
+            TooltipFlag type) {
+        textConsumer.accept(Component.translatable(
                 "item.daily_bounty.bounty_manual.tooltip.1")
-                .formatted(Formatting.GOLD));
-        textConsumer.accept(Text.translatable(
+                .withStyle(ChatFormatting.GOLD));
+        textConsumer.accept(Component.translatable(
                 "item.daily_bounty.bounty_manual.tooltip.2")
-                .formatted(Formatting.DARK_AQUA));
-        textConsumer.accept(Text.translatable(
+                .withStyle(ChatFormatting.DARK_AQUA));
+        textConsumer.accept(Component.translatable(
                 "item.daily_bounty.bounty_manual.tooltip.3")
-                .formatted(Formatting.GRAY));
-        textConsumer.accept(Text.translatable(
+                .withStyle(ChatFormatting.GRAY));
+        textConsumer.accept(Component.translatable(
                 "item.daily_bounty.bounty_manual.tooltip.4")
-                .formatted(Formatting.GRAY));
-        textConsumer.accept(Text.translatable(
+                .withStyle(ChatFormatting.GRAY));
+        textConsumer.accept(Component.translatable(
                 "item.daily_bounty.bounty_manual.tooltip.5")
-                .formatted(Formatting.GREEN));
+                .withStyle(ChatFormatting.GREEN));
     }
 }
