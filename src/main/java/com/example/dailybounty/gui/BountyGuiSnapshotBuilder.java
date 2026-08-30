@@ -33,7 +33,7 @@ public final class BountyGuiSnapshotBuilder {
 
     public static BountyGuiSnapshot build(ServerPlayerEntity player) {
         BountyConfig config = DailyBountyMod.getConfig();
-        PlayerBountyData data = BountyStateManager.get(player.getServer())
+        PlayerBountyData data = BountyStateManager.get(player.getEntityWorld().getServer())
                 .getOrCreatePlayer(player, config);
         TaskService.BountySummary summary =
                 TaskService.bountySummary(config, data);
@@ -46,7 +46,7 @@ public final class BountyGuiSnapshotBuilder {
                 TaskService.currentWeeklyTasks(config, data);
 
         return new BountyGuiSnapshot(
-                player.getGameProfile().getName(),
+                player.getGameProfile().name(),
                 rank.title(),
                 data.getReputationTotal(),
                 rank.isHighest() ? "最高等级" : rank.nextTitle(),

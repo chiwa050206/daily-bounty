@@ -52,12 +52,12 @@ public final class BountyGuiNetworking {
                 }
                 default -> DailyBountyMod.LOGGER.warn(
                         "Unknown bounty GUI action from {}: {}",
-                        player.getGameProfile().getName(), payload.action());
+                        player.getGameProfile().name(), payload.action());
             }
         } catch (RuntimeException exception) {
             DailyBountyMod.LOGGER.error(
                     "Could not handle bounty GUI action {} for {}",
-                    payload.action(), player.getGameProfile().getName(), exception);
+                    payload.action(), player.getGameProfile().name(), exception);
         }
         BountyGuiService.sendCustomSnapshot(player);
     }

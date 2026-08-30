@@ -100,7 +100,7 @@ public final class BountyMenuScreenHandler
                 } catch (RuntimeException exception) {
                     DailyBountyMod.LOGGER.error(
                             "Could not handle bounty GUI click for {}",
-                            player.getGameProfile().getName(), exception);
+                            player.getGameProfile().name(), exception);
                     player.sendMessage(
                             TextUtil.error("悬赏菜单刷新失败，请重新输入 /bounty gui。"),
                             false);
@@ -564,7 +564,7 @@ public final class BountyMenuScreenHandler
     }
 
     private PlayerBountyData data() {
-        return BountyStateManager.get(player.getServer())
+        return BountyStateManager.get(player.getEntityWorld().getServer())
                 .getOrCreatePlayer(player, config());
     }
 

@@ -21,6 +21,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.command.DefaultPermissions;
 import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
@@ -77,7 +78,7 @@ public final class BountyEditorNetworking {
 
     public static boolean canUseEditor(ServerPlayerEntity player, boolean notify) {
         boolean allowed = player != null && player.isCreative()
-                && player.hasPermissionLevel(2);
+                && player.getPermissions().hasPermission(DefaultPermissions.GAMEMASTERS);
         if (!allowed && notify && player != null) {
             player.sendMessage(TextUtil.error(
                     "悬赏编辑器只能由创造模式管理员使用。"), false);
@@ -117,10 +118,10 @@ public final class BountyEditorNetworking {
         Set<String> ids = new HashSet<>();
         List<TaskDefinition> daily = toTasks(
                 candidate, payload.dailyTasks(), "dailyPool", ids, errors, warnings,
-                player.getServer().getRegistryManager());
+                player.getEntityWorld().getServer().getRegistryManager());
         List<TaskDefinition> weekly = toTasks(
                 candidate, payload.weeklyTasks(), "weeklyPool", ids, errors, warnings,
-                player.getServer().getRegistryManager());
+                player.getEntityWorld().getServer().getRegistryManager());
         if (!errors.isEmpty()) {
             send(player, buildSnapshot(player),
                     "保存失败：" + String.join("；", errors));
@@ -139,7 +140,8 @@ public final class BountyEditorNetworking {
                     configPath.getParent(), configPath.getFileName() + ".tmp-", ".json");
             writeCandidate(temporaryPath, serialized);
             validateCandidate(
-                    temporaryPath, candidate, player.getServer().getRegistryManager());
+                    temporaryPath, candidate,
+                    player.getEntityWorld().getServer().getRegistryManager());
             BountyConfig.readValidated(configPath);
         } catch (Exception exception) {
             deleteTemporary(temporaryPath);
@@ -155,7 +157,7 @@ public final class BountyEditorNetworking {
             RecoverableConfigFile.Result result = RecoverableConfigFile.install(
                     temporaryPath,
                     configPath,
-                    () -> reloadAfterSave(player.getServer()),
+                    () -> reloadAfterSave(player.getEntityWorld().getServer()),
                     path -> DailyBountyMod.LOGGER.warn(
                             "Atomic config replacement is unavailable for {}; using "
                                     + "recoverable non-atomic replacement",
@@ -553,7 +555,8 @@ public final class BountyEditorNetworking {
 
     private static BountyEditorSnapshot buildSnapshot(ServerPlayerEntity player) {
         return BountyEditorSnapshotBuilder.build(
-                DailyBountyMod.getConfig(), player.getServer().getRegistryManager());
+                DailyBountyMod.getConfig(),
+                player.getEntityWorld().getServer().getRegistryManager());
     }
 
     private static String clean(String value) {
