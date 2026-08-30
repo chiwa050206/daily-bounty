@@ -3,15 +3,17 @@ package com.example.dailybounty.client.gui;
 import com.example.dailybounty.editor.BountyEditorSnapshot;
 import com.example.dailybounty.network.BountyEditorNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.input.CharInput;
+import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.resource.language.I18n;
 import net.minecraft.registry.Registries;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -1069,7 +1071,10 @@ public final class BountyEditorScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(Click click, boolean doubled) {
+        double mouseX = click.x();
+        double mouseY = click.y();
+        int button = click.button();
         if (button == 0) {
             for (int index = clickAreas.size() - 1; index >= 0; index--) {
                 ClickArea area = clickAreas.get(index);
@@ -1086,7 +1091,7 @@ public final class BountyEditorScreen extends Screen {
             for (EditField editField : editFields) {
                 TextFieldWidget field = editField.field();
                 if (isFieldVisible(field, editViewportTop(), editViewportBottom())
-                        && field.mouseClicked(mouseX, mouseY, button)) {
+                        && field.mouseClicked(click, doubled)) {
                     setFocusedField(field);
                     return true;
                 }
@@ -1099,36 +1104,36 @@ public final class BountyEditorScreen extends Screen {
             int viewportBottom = contentBottom();
             if (poolIdField != null
                     && isFieldVisible(poolIdField, viewportTop, viewportBottom)
-                    && poolIdField.mouseClicked(mouseX, mouseY, button)) {
+                    && poolIdField.mouseClicked(click, doubled)) {
                 setFocusedField(poolIdField);
                 return true;
             }
             if (rewardItemField != null
                     && isFieldVisible(rewardItemField, viewportTop, viewportBottom)
-                    && rewardItemField.mouseClicked(mouseX, mouseY, button)) {
+                    && rewardItemField.mouseClicked(click, doubled)) {
                 setFocusedField(rewardItemField);
                 return true;
             }
             if (rewardAmountField != null
                     && isFieldVisible(rewardAmountField, viewportTop, viewportBottom)
-                    && rewardAmountField.mouseClicked(mouseX, mouseY, button)) {
+                    && rewardAmountField.mouseClicked(click, doubled)) {
                 setFocusedField(rewardAmountField);
                 return true;
             }
             if (xpAmountField != null
                     && isFieldVisible(xpAmountField, viewportTop, viewportBottom)
-                    && xpAmountField.mouseClicked(mouseX, mouseY, button)) {
+                    && xpAmountField.mouseClicked(click, doubled)) {
                 setFocusedField(xpAmountField);
                 return true;
             }
         }
         if (page == Page.ITEM_SELECT && itemSearchField != null
-                && itemSearchField.mouseClicked(mouseX, mouseY, button)) {
+                && itemSearchField.mouseClicked(click, doubled)) {
             setFocusedField(itemSearchField);
             return true;
         }
         if (page == Page.TARGET_SELECT && targetSearchField != null
-                && targetSearchField.mouseClicked(mouseX, mouseY, button)) {
+                && targetSearchField.mouseClicked(click, doubled)) {
             setFocusedField(targetSearchField);
             return true;
         }
@@ -1192,23 +1197,23 @@ public final class BountyEditorScreen extends Screen {
     }
 
     @Override
-    public boolean charTyped(char chr, int modifiers) {
-        if (focusedField != null && focusedField.charTyped(chr, modifiers)) {
+    public boolean charTyped(CharInput input) {
+        if (focusedField != null && focusedField.charTyped(input)) {
             return true;
         }
         return false;
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (focusedField != null && focusedField.keyPressed(keyCode, scanCode, modifiers)) {
+    public boolean keyPressed(KeyInput input) {
+        if (focusedField != null && focusedField.keyPressed(input)) {
             return true;
         }
-        if (keyCode == GLFW.GLFW_KEY_TAB && page == Page.EDIT) {
+        if (input.isTab() && page == Page.EDIT) {
             focusNextField();
             return true;
         }
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+        if (input.isEscape()) {
             if (page == Page.HOME && client != null) {
                 client.setScreen(null);
             } else if (isSelectorPage(page)) {
