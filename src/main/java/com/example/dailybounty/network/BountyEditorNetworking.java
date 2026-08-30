@@ -21,17 +21,16 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.command.DefaultPermissions;
-import net.minecraft.network.RegistryByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.registry.DynamicRegistryManager;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.RegistryKeys;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
 import java.io.IOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
@@ -69,24 +68,24 @@ public final class BountyEditorNetworking {
                 (payload, context) -> save(context.player(), payload));
     }
 
-    public static void open(ServerPlayerEntity player) {
+    public static void open(ServerPlayer player) {
         if (!canUseEditor(player, true)) {
             return;
         }
         send(player, buildSnapshot(player), "");
     }
 
-    public static boolean canUseEditor(ServerPlayerEntity player, boolean notify) {
+    public static boolean canUseEditor(ServerPlayer player, boolean notify) {
         boolean allowed = player != null && player.isCreative()
-                && player.getPermissions().hasPermission(DefaultPermissions.GAMEMASTERS);
+                && player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
         if (!allowed && notify && player != null) {
-            player.sendMessage(TextUtil.error(
+            player.displayClientMessage(TextUtil.error(
                     "悬赏编辑器只能由创造模式管理员使用。"), false);
         }
         return allowed;
     }
 
-    private static void save(ServerPlayerEntity player, SavePayload payload) {
+    private static void save(ServerPlayer player, SavePayload payload) {
         if (!canUseEditor(player, true)) {
             return;
         }
@@ -118,10 +117,10 @@ public final class BountyEditorNetworking {
         Set<String> ids = new HashSet<>();
         List<TaskDefinition> daily = toTasks(
                 candidate, payload.dailyTasks(), "dailyPool", ids, errors, warnings,
-                player.getEntityWorld().getServer().getRegistryManager());
+                player.level().getServer().registryAccess());
         List<TaskDefinition> weekly = toTasks(
                 candidate, payload.weeklyTasks(), "weeklyPool", ids, errors, warnings,
-                player.getEntityWorld().getServer().getRegistryManager());
+                player.level().getServer().registryAccess());
         if (!errors.isEmpty()) {
             send(player, buildSnapshot(player),
                     "保存失败：" + String.join("；", errors));
@@ -141,7 +140,7 @@ public final class BountyEditorNetworking {
             writeCandidate(temporaryPath, serialized);
             validateCandidate(
                     temporaryPath, candidate,
-                    player.getEntityWorld().getServer().getRegistryManager());
+                    player.level().getServer().registryAccess());
             BountyConfig.readValidated(configPath);
         } catch (Exception exception) {
             deleteTemporary(temporaryPath);
@@ -157,7 +156,7 @@ public final class BountyEditorNetworking {
             RecoverableConfigFile.Result result = RecoverableConfigFile.install(
                     temporaryPath,
                     configPath,
-                    () -> reloadAfterSave(player.getEntityWorld().getServer()),
+                    () -> reloadAfterSave(player.level().getServer()),
                     path -> DailyBountyMod.LOGGER.warn(
                             "Atomic config replacement is unavailable for {}; using "
                                     + "recoverable non-atomic replacement",
@@ -198,7 +197,7 @@ public final class BountyEditorNetworking {
         String warningText = warnings.isEmpty()
                 ? ""
                 : " warning：" + String.join("；", warnings);
-        player.sendMessage(TextUtil.success("配置已保存并重新加载。备份："
+        player.displayClientMessage(TextUtil.success("配置已保存并重新加载。备份："
                 + backupPath.getFileName()), false);
         send(player, snapshot, "配置已保存并重新加载。" + warningText);
     }
@@ -210,7 +209,7 @@ public final class BountyEditorNetworking {
             Set<String> ids,
             List<String> errors,
             List<String> warnings,
-            DynamicRegistryManager registryManager) {
+            RegistryAccess registryManager) {
         List<TaskDefinition> tasks = new ArrayList<>();
         for (int index = 0; index < entries.size(); index++) {
             BountyEditorSnapshot.TaskEntry entry = entries.get(index);
@@ -284,7 +283,7 @@ public final class BountyEditorNetworking {
             }
             String item = clean(entry.item());
             Identifier itemId = Identifier.tryParse(item);
-            if (itemId == null || !Registries.ITEM.containsId(itemId)) {
+            if (itemId == null || !BuiltInRegistries.ITEM.containsKey(itemId)) {
                 errors.add(entryLocation + " 物品不存在：" + item);
                 continue;
             }
@@ -303,7 +302,7 @@ public final class BountyEditorNetworking {
             String location,
             List<String> errors,
             List<String> warnings,
-            DynamicRegistryManager registryManager) {
+            RegistryAccess registryManager) {
         String id = clean(entry.id());
         if (id.isBlank() || !id.matches("[a-z0-9_\\-.]+")) {
             errors.add(location + " id 只能包含小写字母、数字、_、-、.");
@@ -376,15 +375,15 @@ public final class BountyEditorNetworking {
     private static void addTargetWarning(
             TaskDefinition task,
             List<String> warnings,
-            DynamicRegistryManager registryManager) {
+            RegistryAccess registryManager) {
         String target = clean(task.target);
         Identifier id = target.startsWith("#") ? null : Identifier.tryParse(target);
         boolean exists = switch (task.type) {
-            case KILL_ENTITY -> id != null && Registries.ENTITY_TYPE.containsId(id);
-            case MINE_BLOCK -> id != null && Registries.BLOCK.containsId(id);
-            case SUBMIT_ITEM -> id != null && Registries.ITEM.containsId(id);
+            case KILL_ENTITY -> id != null && BuiltInRegistries.ENTITY_TYPE.containsKey(id);
+            case MINE_BLOCK -> id != null && BuiltInRegistries.BLOCK.containsKey(id);
+            case SUBMIT_ITEM -> id != null && BuiltInRegistries.ITEM.containsKey(id);
             case EXPLORE_BIOME -> id != null
-                    && registryManager.getOrThrow(RegistryKeys.BIOME).containsId(id);
+                    && registryManager.lookupOrThrow(Registries.BIOME).containsKey(id);
             case HARVEST_CROP -> HarvestCropRules.isSupportedTarget(target);
             case FISHING -> "#minecraft:fishes".equals(target) || "any".equals(target);
             case VILLAGER_TRADE -> "any".equals(target);
@@ -465,7 +464,7 @@ public final class BountyEditorNetworking {
     private static void validateCandidate(
             Path path,
             BountyConfig expected,
-            DynamicRegistryManager registryManager) throws IOException {
+            RegistryAccess registryManager) throws IOException {
         BountyConfig validated = BountyConfig.readValidated(path);
         if (!validated.isCategoryPoolMode()
                 || !validated.getSchemaVersion().equals(expected.getSchemaVersion())) {
@@ -527,14 +526,14 @@ public final class BountyEditorNetworking {
 
     private static void reloadAfterSave(MinecraftServer server) {
         try {
-            DailyBountyMod.reloadConfigStrict(server.getRegistryManager());
+            DailyBountyMod.reloadConfigStrict(server.registryAccess());
         } catch (IOException exception) {
             throw new IllegalStateException("strict config reload failed", exception);
         }
         BountyConfig config = DailyBountyMod.getConfig();
         BountyStateManager state = BountyStateManager.get(server);
         int repairedPlayers = state.refreshAndReconcileAllPlayers(server, config);
-        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             BountyNotificationTracker.synchronizeCycles(
                     state.getOrCreatePlayer(player, config));
             FishingProgressTracker.resetBaseline(player);
@@ -547,16 +546,16 @@ public final class BountyEditorNetworking {
     }
 
     private static void send(
-            ServerPlayerEntity player,
+            ServerPlayer player,
             BountyEditorSnapshot snapshot,
             String message) {
         ServerPlayNetworking.send(player, new EditorDataPayload(snapshot, message));
     }
 
-    private static BountyEditorSnapshot buildSnapshot(ServerPlayerEntity player) {
+    private static BountyEditorSnapshot buildSnapshot(ServerPlayer player) {
         return BountyEditorSnapshotBuilder.build(
                 DailyBountyMod.getConfig(),
-                player.getEntityWorld().getServer().getRegistryManager());
+                player.level().getServer().registryAccess());
     }
 
     private static String clean(String value) {
@@ -564,34 +563,34 @@ public final class BountyEditorNetworking {
     }
 
     public record EditorDataPayload(BountyEditorSnapshot snapshot, String message)
-            implements CustomPayload {
-        public static final Id<EditorDataPayload> ID =
-                new Id<>(Identifier.of(DailyBountyMod.MOD_ID, "bounty_editor_data"));
-        public static final PacketCodec<RegistryByteBuf, EditorDataPayload> CODEC =
-                CustomPayload.codecOf(
+            implements CustomPacketPayload {
+        public static final Type<EditorDataPayload> ID =
+                new Type<>(Identifier.fromNamespaceAndPath(DailyBountyMod.MOD_ID, "bounty_editor_data"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, EditorDataPayload> CODEC =
+                CustomPacketPayload.codec(
                         (payload, buf) -> {
                             payload.snapshot().write(buf);
-                            buf.writeString(payload.message() == null ? "" : payload.message(), 4096);
+                            buf.writeUtf(payload.message() == null ? "" : payload.message(), 4096);
                         },
                         buf -> new EditorDataPayload(
                                 BountyEditorSnapshot.read(buf),
-                                buf.readString(4096)));
+                                buf.readUtf(4096)));
 
         @Override
-        public Id<? extends CustomPayload> getId() {
+        public Type<? extends CustomPacketPayload> type() {
             return ID;
         }
     }
 
-    public record RefreshPayload() implements CustomPayload {
-        public static final Id<RefreshPayload> ID =
-                new Id<>(Identifier.of(DailyBountyMod.MOD_ID, "bounty_editor_refresh"));
-        public static final PacketCodec<RegistryByteBuf, RefreshPayload> CODEC =
-                CustomPayload.codecOf((payload, buf) -> {
+    public record RefreshPayload() implements CustomPacketPayload {
+        public static final Type<RefreshPayload> ID =
+                new Type<>(Identifier.fromNamespaceAndPath(DailyBountyMod.MOD_ID, "bounty_editor_refresh"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, RefreshPayload> CODEC =
+                CustomPacketPayload.codec((payload, buf) -> {
                 }, buf -> new RefreshPayload());
 
         @Override
-        public Id<? extends CustomPayload> getId() {
+        public Type<? extends CustomPacketPayload> type() {
             return ID;
         }
     }
@@ -602,17 +601,17 @@ public final class BountyEditorNetworking {
             List<BountyEditorSnapshot.RewardPoolEntry> rootRewardPools,
             List<BountyEditorSnapshot.RewardPoolEntry> activeProfileRewardPools,
             String activeRewardProfileId)
-            implements CustomPayload {
-        public static final Id<SavePayload> ID =
-                new Id<>(Identifier.of(DailyBountyMod.MOD_ID, "bounty_editor_save"));
-        public static final PacketCodec<RegistryByteBuf, SavePayload> CODEC =
-                CustomPayload.codecOf(
+            implements CustomPacketPayload {
+        public static final Type<SavePayload> ID =
+                new Type<>(Identifier.fromNamespaceAndPath(DailyBountyMod.MOD_ID, "bounty_editor_save"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, SavePayload> CODEC =
+                CustomPacketPayload.codec(
                         (payload, buf) -> {
                             writeTasks(buf, payload.dailyTasks());
                             writeTasks(buf, payload.weeklyTasks());
                             writeRewardPools(buf, payload.rootRewardPools());
                             writeRewardPools(buf, payload.activeProfileRewardPools());
-                            buf.writeString(payload.activeRewardProfileId() == null
+                            buf.writeUtf(payload.activeRewardProfileId() == null
                                     ? "" : payload.activeRewardProfileId(), 256);
                         },
                         buf -> new SavePayload(
@@ -620,15 +619,15 @@ public final class BountyEditorNetworking {
                                 readTasks(buf),
                                 readRewardPools(buf),
                                 readRewardPools(buf),
-                                buf.readString(256)));
+                                buf.readUtf(256)));
 
         @Override
-        public Id<? extends CustomPayload> getId() {
+        public Type<? extends CustomPacketPayload> type() {
             return ID;
         }
 
         private static void writeTasks(
-                RegistryByteBuf buf,
+                RegistryFriendlyByteBuf buf,
                 List<BountyEditorSnapshot.TaskEntry> tasks) {
             List<BountyEditorSnapshot.TaskEntry> safeTasks =
                     tasks == null ? List.of() : tasks;
@@ -639,7 +638,7 @@ public final class BountyEditorNetworking {
         }
 
         private static List<BountyEditorSnapshot.TaskEntry> readTasks(
-                RegistryByteBuf buf) {
+                RegistryFriendlyByteBuf buf) {
             int count = Math.min(512, Math.max(0, buf.readVarInt()));
             List<BountyEditorSnapshot.TaskEntry> tasks = new ArrayList<>(count);
             for (int index = 0; index < count; index++) {
@@ -649,7 +648,7 @@ public final class BountyEditorNetworking {
         }
 
         private static void writeRewardPools(
-                RegistryByteBuf buf,
+                RegistryFriendlyByteBuf buf,
                 List<BountyEditorSnapshot.RewardPoolEntry> pools) {
             List<BountyEditorSnapshot.RewardPoolEntry> safePools =
                     pools == null ? List.of() : pools;
@@ -660,7 +659,7 @@ public final class BountyEditorNetworking {
         }
 
         private static List<BountyEditorSnapshot.RewardPoolEntry> readRewardPools(
-                RegistryByteBuf buf) {
+                RegistryFriendlyByteBuf buf) {
             int count = Math.min(256, Math.max(0, buf.readVarInt()));
             List<BountyEditorSnapshot.RewardPoolEntry> pools = new ArrayList<>(count);
             for (int index = 0; index < count; index++) {

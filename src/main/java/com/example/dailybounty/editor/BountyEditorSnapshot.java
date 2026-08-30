@@ -1,10 +1,9 @@
 package com.example.dailybounty.editor;
 
 import com.example.dailybounty.config.RewardDefinition;
-import net.minecraft.network.PacketByteBuf;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.network.FriendlyByteBuf;
 
 /**
  * Client-facing editable view of schema v3 task pools.
@@ -32,7 +31,7 @@ public record BountyEditorSnapshot(
     private static final int MAX_REWARD_POOLS = 256;
     private static final int MAX_REWARDS = 32;
 
-    public void write(PacketByteBuf buf) {
+    public void write(FriendlyByteBuf buf) {
         writeString(buf, configPath);
         buf.writeVarInt(schemaVersion);
         writeString(buf, mode);
@@ -51,7 +50,7 @@ public record BountyEditorSnapshot(
         writeTasks(buf, weeklyTasks);
     }
 
-    public static BountyEditorSnapshot read(PacketByteBuf buf) {
+    public static BountyEditorSnapshot read(FriendlyByteBuf buf) {
         return new BountyEditorSnapshot(
                 readString(buf),
                 buf.readVarInt(),
@@ -71,7 +70,7 @@ public record BountyEditorSnapshot(
                 readTasks(buf));
     }
 
-    private static void writeChoices(PacketByteBuf buf, List<TargetChoice> choices) {
+    private static void writeChoices(FriendlyByteBuf buf, List<TargetChoice> choices) {
         List<TargetChoice> safeChoices = choices == null ? List.of() : choices;
         buf.writeVarInt(Math.min(MAX_REWARD_POOLS * 64, safeChoices.size()));
         for (int index = 0; index < safeChoices.size()
@@ -80,7 +79,7 @@ public record BountyEditorSnapshot(
         }
     }
 
-    private static List<TargetChoice> readChoices(PacketByteBuf buf) {
+    private static List<TargetChoice> readChoices(FriendlyByteBuf buf) {
         int count = Math.min(MAX_REWARD_POOLS * 64, Math.max(0, buf.readVarInt()));
         List<TargetChoice> choices = new ArrayList<>(count);
         for (int index = 0; index < count; index++) {
@@ -90,7 +89,7 @@ public record BountyEditorSnapshot(
     }
 
     private static void writeRewardPools(
-            PacketByteBuf buf, List<RewardPoolEntry> pools) {
+            FriendlyByteBuf buf, List<RewardPoolEntry> pools) {
         List<RewardPoolEntry> safePools = pools == null ? List.of() : pools;
         buf.writeVarInt(Math.min(MAX_REWARD_POOLS, safePools.size()));
         for (int index = 0; index < safePools.size() && index < MAX_REWARD_POOLS; index++) {
@@ -98,7 +97,7 @@ public record BountyEditorSnapshot(
         }
     }
 
-    private static List<RewardPoolEntry> readRewardPools(PacketByteBuf buf) {
+    private static List<RewardPoolEntry> readRewardPools(FriendlyByteBuf buf) {
         int count = Math.min(MAX_REWARD_POOLS, Math.max(0, buf.readVarInt()));
         List<RewardPoolEntry> pools = new ArrayList<>(count);
         for (int index = 0; index < count; index++) {
@@ -107,7 +106,7 @@ public record BountyEditorSnapshot(
         return pools;
     }
 
-    private static void writeTasks(PacketByteBuf buf, List<TaskEntry> tasks) {
+    private static void writeTasks(FriendlyByteBuf buf, List<TaskEntry> tasks) {
         List<TaskEntry> safeTasks = tasks == null ? List.of() : tasks;
         buf.writeVarInt(Math.min(MAX_TASKS, safeTasks.size()));
         for (int index = 0; index < safeTasks.size() && index < MAX_TASKS; index++) {
@@ -115,7 +114,7 @@ public record BountyEditorSnapshot(
         }
     }
 
-    private static List<TaskEntry> readTasks(PacketByteBuf buf) {
+    private static List<TaskEntry> readTasks(FriendlyByteBuf buf) {
         int count = Math.min(MAX_TASKS, Math.max(0, buf.readVarInt()));
         List<TaskEntry> tasks = new ArrayList<>(count);
         for (int index = 0; index < count; index++) {
@@ -124,7 +123,7 @@ public record BountyEditorSnapshot(
         return tasks;
     }
 
-    private static void writeRewards(PacketByteBuf buf, List<RewardEntry> rewards) {
+    private static void writeRewards(FriendlyByteBuf buf, List<RewardEntry> rewards) {
         List<RewardEntry> safeRewards = rewards == null ? List.of() : rewards;
         buf.writeVarInt(Math.min(MAX_REWARDS, safeRewards.size()));
         for (int index = 0; index < safeRewards.size() && index < MAX_REWARDS; index++) {
@@ -132,7 +131,7 @@ public record BountyEditorSnapshot(
         }
     }
 
-    private static List<RewardEntry> readRewards(PacketByteBuf buf) {
+    private static List<RewardEntry> readRewards(FriendlyByteBuf buf) {
         int count = Math.min(MAX_REWARDS, Math.max(0, buf.readVarInt()));
         List<RewardEntry> rewards = new ArrayList<>(count);
         for (int index = 0; index < count; index++) {
@@ -141,7 +140,7 @@ public record BountyEditorSnapshot(
         return rewards;
     }
 
-    private static void writeStrings(PacketByteBuf buf, List<String> values, int maxCount) {
+    private static void writeStrings(FriendlyByteBuf buf, List<String> values, int maxCount) {
         List<String> safeValues = values == null ? List.of() : values;
         buf.writeVarInt(Math.min(maxCount, safeValues.size()));
         for (int index = 0; index < safeValues.size() && index < maxCount; index++) {
@@ -149,7 +148,7 @@ public record BountyEditorSnapshot(
         }
     }
 
-    private static List<String> readStrings(PacketByteBuf buf, int maxCount) {
+    private static List<String> readStrings(FriendlyByteBuf buf, int maxCount) {
         int count = Math.min(maxCount, Math.max(0, buf.readVarInt()));
         List<String> values = new ArrayList<>(count);
         for (int index = 0; index < count; index++) {
@@ -158,12 +157,12 @@ public record BountyEditorSnapshot(
         return values;
     }
 
-    private static void writeString(PacketByteBuf buf, String value) {
-        buf.writeString(value == null ? "" : value, MAX_STRING_LENGTH);
+    private static void writeString(FriendlyByteBuf buf, String value) {
+        buf.writeUtf(value == null ? "" : value, MAX_STRING_LENGTH);
     }
 
-    private static String readString(PacketByteBuf buf) {
-        return buf.readString(MAX_STRING_LENGTH);
+    private static String readString(FriendlyByteBuf buf) {
+        return buf.readUtf(MAX_STRING_LENGTH);
     }
 
     public record TaskEntry(
@@ -177,7 +176,7 @@ public record BountyEditorSnapshot(
             String rewardPool,
             String reputation,
             List<RewardEntry> directRewards) {
-        public void write(PacketByteBuf buf) {
+        public void write(FriendlyByteBuf buf) {
             writeString(buf, id);
             writeString(buf, title);
             writeString(buf, description);
@@ -190,7 +189,7 @@ public record BountyEditorSnapshot(
             writeRewards(buf, directRewards);
         }
 
-        public static TaskEntry read(PacketByteBuf buf) {
+        public static TaskEntry read(FriendlyByteBuf buf) {
             return new TaskEntry(
                     readString(buf),
                     readString(buf),
@@ -214,40 +213,40 @@ public record BountyEditorSnapshot(
             List<RewardEntry> rewards,
             String source,
             boolean editable) {
-        public void write(PacketByteBuf buf) {
+        public void write(FriendlyByteBuf buf) {
             writeString(buf, name);
             writeRewards(buf, rewards);
             writeString(buf, source);
             buf.writeBoolean(editable);
         }
 
-        public static RewardPoolEntry read(PacketByteBuf buf) {
+        public static RewardPoolEntry read(FriendlyByteBuf buf) {
             return new RewardPoolEntry(
                     readString(buf), readRewards(buf), readString(buf), buf.readBoolean());
         }
     }
 
     public record TargetChoice(String id, String displayName, String namespace) {
-        public void write(PacketByteBuf buf) {
+        public void write(FriendlyByteBuf buf) {
             writeString(buf, id);
             writeString(buf, displayName);
             writeString(buf, namespace);
         }
 
-        public static TargetChoice read(PacketByteBuf buf) {
+        public static TargetChoice read(FriendlyByteBuf buf) {
             return new TargetChoice(readString(buf), readString(buf), readString(buf));
         }
     }
 
     public record RewardEntry(String type, String item, int count, int amount) {
-        public void write(PacketByteBuf buf) {
+        public void write(FriendlyByteBuf buf) {
             writeString(buf, type);
             writeString(buf, item);
             buf.writeVarInt(count);
             buf.writeVarInt(amount);
         }
 
-        public static RewardEntry read(PacketByteBuf buf) {
+        public static RewardEntry read(FriendlyByteBuf buf) {
             return new RewardEntry(
                     readString(buf),
                     readString(buf),

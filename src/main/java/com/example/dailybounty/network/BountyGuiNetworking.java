@@ -6,11 +6,11 @@ import com.example.dailybounty.gui.BountyGuiSnapshot;
 import com.example.dailybounty.task.TaskService;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.network.RegistryByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Identifier;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * Custom GUI networking. The server stays authoritative; client packets only
@@ -31,7 +31,7 @@ public final class BountyGuiNetworking {
     }
 
     private static void handleAction(
-            ServerPlayerEntity player, GuiActionPayload payload) {
+            ServerPlayer player, GuiActionPayload payload) {
         try {
             switch (payload.action()) {
                 case "claim" -> {
@@ -63,42 +63,42 @@ public final class BountyGuiNetworking {
     }
 
     public record OpenGuiPayload(BountyGuiSnapshot snapshot)
-            implements CustomPayload {
-        public static final CustomPayload.Id<OpenGuiPayload> ID =
-                new CustomPayload.Id<>(Identifier.of(
+            implements CustomPacketPayload {
+        public static final CustomPacketPayload.Type<OpenGuiPayload> ID =
+                new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(
                         DailyBountyMod.MOD_ID, "open_bounty_gui"));
-        public static final PacketCodec<RegistryByteBuf, OpenGuiPayload> CODEC =
-                CustomPayload.codecOf(
+        public static final StreamCodec<RegistryFriendlyByteBuf, OpenGuiPayload> CODEC =
+                CustomPacketPayload.codec(
                         (payload, buf) -> payload.snapshot().write(buf),
                         buf -> new OpenGuiPayload(BountyGuiSnapshot.read(buf)));
 
         @Override
-        public Id<? extends CustomPayload> getId() {
+        public Type<? extends CustomPacketPayload> type() {
             return ID;
         }
     }
 
     public record GuiActionPayload(String action, String taskId)
-            implements CustomPayload {
+            implements CustomPacketPayload {
         private static final int MAX_ACTION_LENGTH = 32;
         private static final int MAX_TASK_ID_LENGTH = 128;
-        public static final CustomPayload.Id<GuiActionPayload> ID =
-                new CustomPayload.Id<>(Identifier.of(
+        public static final CustomPacketPayload.Type<GuiActionPayload> ID =
+                new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(
                         DailyBountyMod.MOD_ID, "bounty_gui_action"));
-        public static final PacketCodec<RegistryByteBuf, GuiActionPayload> CODEC =
-                CustomPayload.codecOf(
+        public static final StreamCodec<RegistryFriendlyByteBuf, GuiActionPayload> CODEC =
+                CustomPacketPayload.codec(
                         (payload, buf) -> {
-                            buf.writeString(
+                            buf.writeUtf(
                                     safe(payload.action()), MAX_ACTION_LENGTH);
-                            buf.writeString(
+                            buf.writeUtf(
                                     safe(payload.taskId()), MAX_TASK_ID_LENGTH);
                         },
                         buf -> new GuiActionPayload(
-                                buf.readString(MAX_ACTION_LENGTH),
-                                buf.readString(MAX_TASK_ID_LENGTH)));
+                                buf.readUtf(MAX_ACTION_LENGTH),
+                                buf.readUtf(MAX_TASK_ID_LENGTH)));
 
         @Override
-        public Id<? extends CustomPayload> getId() {
+        public Type<? extends CustomPacketPayload> type() {
             return ID;
         }
 

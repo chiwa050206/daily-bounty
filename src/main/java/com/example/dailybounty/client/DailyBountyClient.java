@@ -6,7 +6,7 @@ import com.example.dailybounty.network.BountyEditorNetworking;
 import com.example.dailybounty.network.BountyGuiNetworking;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 /**
  * Client entry point for the custom bounty panel.
@@ -17,8 +17,8 @@ public final class DailyBountyClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(
                 BountyGuiNetworking.OpenGuiPayload.ID,
                 (payload, context) -> {
-                    MinecraftClient client = context.client();
-                    if (client.currentScreen instanceof BountyPanelScreen screen) {
+                    Minecraft client = context.client();
+                    if (client.screen instanceof BountyPanelScreen screen) {
                         screen.updateSnapshot(payload.snapshot());
                     } else {
                         client.setScreen(new BountyPanelScreen(payload.snapshot()));
@@ -27,8 +27,8 @@ public final class DailyBountyClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(
                 BountyEditorNetworking.EditorDataPayload.ID,
                 (payload, context) -> {
-                    MinecraftClient client = context.client();
-                    if (client.currentScreen instanceof BountyEditorScreen screen) {
+                    Minecraft client = context.client();
+                    if (client.screen instanceof BountyEditorScreen screen) {
                         screen.updateData(payload.snapshot(), payload.message());
                     } else {
                         client.setScreen(new BountyEditorScreen(

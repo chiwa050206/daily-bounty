@@ -1,9 +1,8 @@
 package com.example.dailybounty.gui;
 
-import net.minecraft.network.PacketByteBuf;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.network.FriendlyByteBuf;
 
 /**
  * Compact client-facing data for the custom bounty panel.
@@ -38,7 +37,7 @@ public record BountyGuiSnapshot(
     private static final int MAX_TASKS = 64;
     private static final int MAX_HISTORY = 50;
 
-    public void write(PacketByteBuf buf) {
+    public void write(FriendlyByteBuf buf) {
         writeString(buf, playerName);
         writeString(buf, rankTitle);
         buf.writeLong(reputationTotal);
@@ -62,7 +61,7 @@ public record BountyGuiSnapshot(
         writeHistory(buf, history);
     }
 
-    public static BountyGuiSnapshot read(PacketByteBuf buf) {
+    public static BountyGuiSnapshot read(FriendlyByteBuf buf) {
         return new BountyGuiSnapshot(
                 readString(buf),
                 readString(buf),
@@ -87,7 +86,7 @@ public record BountyGuiSnapshot(
                 readHistory(buf));
     }
 
-    private static void writeTasks(PacketByteBuf buf, List<TaskEntry> tasks) {
+    private static void writeTasks(FriendlyByteBuf buf, List<TaskEntry> tasks) {
         List<TaskEntry> safeTasks = tasks == null ? List.of() : tasks;
         buf.writeVarInt(Math.min(MAX_TASKS, safeTasks.size()));
         for (int index = 0; index < safeTasks.size() && index < MAX_TASKS; index++) {
@@ -95,7 +94,7 @@ public record BountyGuiSnapshot(
         }
     }
 
-    private static List<TaskEntry> readTasks(PacketByteBuf buf) {
+    private static List<TaskEntry> readTasks(FriendlyByteBuf buf) {
         int count = Math.min(MAX_TASKS, Math.max(0, buf.readVarInt()));
         List<TaskEntry> tasks = new ArrayList<>(count);
         for (int index = 0; index < count; index++) {
@@ -104,7 +103,7 @@ public record BountyGuiSnapshot(
         return tasks;
     }
 
-    private static void writeHistory(PacketByteBuf buf, List<HistoryEntry> history) {
+    private static void writeHistory(FriendlyByteBuf buf, List<HistoryEntry> history) {
         List<HistoryEntry> safeHistory = history == null ? List.of() : history;
         buf.writeVarInt(Math.min(MAX_HISTORY, safeHistory.size()));
         for (int index = 0; index < safeHistory.size() && index < MAX_HISTORY; index++) {
@@ -112,7 +111,7 @@ public record BountyGuiSnapshot(
         }
     }
 
-    private static List<HistoryEntry> readHistory(PacketByteBuf buf) {
+    private static List<HistoryEntry> readHistory(FriendlyByteBuf buf) {
         int count = Math.min(MAX_HISTORY, Math.max(0, buf.readVarInt()));
         List<HistoryEntry> history = new ArrayList<>(count);
         for (int index = 0; index < count; index++) {
@@ -121,12 +120,12 @@ public record BountyGuiSnapshot(
         return history;
     }
 
-    private static void writeString(PacketByteBuf buf, String value) {
-        buf.writeString(value == null ? "" : value, MAX_STRING_LENGTH);
+    private static void writeString(FriendlyByteBuf buf, String value) {
+        buf.writeUtf(value == null ? "" : value, MAX_STRING_LENGTH);
     }
 
-    private static String readString(PacketByteBuf buf) {
-        return buf.readString(MAX_STRING_LENGTH);
+    private static String readString(FriendlyByteBuf buf) {
+        return buf.readUtf(MAX_STRING_LENGTH);
     }
 
     public record TaskEntry(
@@ -148,7 +147,7 @@ public record BountyGuiSnapshot(
             int reputation,
             String rewardSummary,
             String rewardSource) {
-        private void write(PacketByteBuf buf) {
+        private void write(FriendlyByteBuf buf) {
             writeString(buf, period);
             writeString(buf, id);
             writeString(buf, title);
@@ -169,7 +168,7 @@ public record BountyGuiSnapshot(
             writeString(buf, rewardSource);
         }
 
-        private static TaskEntry read(PacketByteBuf buf) {
+        private static TaskEntry read(FriendlyByteBuf buf) {
             return new TaskEntry(
                     readString(buf),
                     readString(buf),
@@ -207,7 +206,7 @@ public record BountyGuiSnapshot(
             String category,
             long reputation,
             String rewardSummary) {
-        private void write(PacketByteBuf buf) {
+        private void write(FriendlyByteBuf buf) {
             writeString(buf, time);
             writeString(buf, title);
             writeString(buf, period);
@@ -216,7 +215,7 @@ public record BountyGuiSnapshot(
             writeString(buf, rewardSummary);
         }
 
-        private static HistoryEntry read(PacketByteBuf buf) {
+        private static HistoryEntry read(FriendlyByteBuf buf) {
             return new HistoryEntry(
                     readString(buf),
                     readString(buf),
