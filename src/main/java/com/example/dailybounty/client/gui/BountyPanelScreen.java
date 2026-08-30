@@ -5,6 +5,7 @@ import com.example.dailybounty.gui.BountyGuiSnapshot;
 import com.example.dailybounty.network.BountyGuiNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gl.RenderPipelines;
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.OrderedText;
@@ -180,18 +181,18 @@ public final class BountyPanelScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button != 0) {
-            return super.mouseClicked(mouseX, mouseY, button);
+    public boolean mouseClicked(Click click, boolean doubled) {
+        if (click.button() != 0) {
+            return super.mouseClicked(click, doubled);
         }
         for (int index = clickAreas.size() - 1; index >= 0; index--) {
             ClickArea area = clickAreas.get(index);
-            if (area.contains(mouseX, mouseY)) {
+            if (area.contains(click.x(), click.y())) {
                 area.action().run();
                 return true;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(click, doubled);
     }
 
     @Override
