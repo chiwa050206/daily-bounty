@@ -3,18 +3,17 @@ package com.example.dailybounty.client.gui;
 import com.example.dailybounty.editor.BountyEditorSnapshot;
 import com.example.dailybounty.network.BountyEditorNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.input.CharInput;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.client.resource.language.I18n;
-import net.minecraft.registry.Registries;
-import net.minecraft.text.OrderedText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -84,7 +83,7 @@ public final class BountyEditorScreen extends Screen {
     private Period pendingDeletePeriod = Period.DAILY;
     private Period pendingClearPeriod = Period.DAILY;
     private int pendingClearCount;
-    private TextFieldWidget focusedField;
+    private EditBox focusedField;
     private final List<BountyEditorSnapshot.TaskEntry> dailyTasks = new ArrayList<>();
     private final List<BountyEditorSnapshot.TaskEntry> weeklyTasks = new ArrayList<>();
     private final List<BountyEditorSnapshot.RewardPoolEntry> rootRewardPools = new ArrayList<>();
@@ -92,21 +91,21 @@ public final class BountyEditorScreen extends Screen {
     private final List<BountyEditorSnapshot.RewardEntry> editingRewards = new ArrayList<>();
     private final List<ClickArea> clickAreas = new ArrayList<>();
     private final List<EditField> editFields = new ArrayList<>();
-    private TextFieldWidget idField;
-    private TextFieldWidget titleField;
-    private TextFieldWidget descriptionField;
-    private TextFieldWidget typeField;
-    private TextFieldWidget categoryField;
-    private TextFieldWidget targetField;
-    private TextFieldWidget amountField;
-    private TextFieldWidget rewardPoolField;
-    private TextFieldWidget reputationField;
-    private TextFieldWidget poolIdField;
-    private TextFieldWidget rewardItemField;
-    private TextFieldWidget rewardAmountField;
-    private TextFieldWidget xpAmountField;
-    private TextFieldWidget itemSearchField;
-    private TextFieldWidget targetSearchField;
+    private EditBox idField;
+    private EditBox titleField;
+    private EditBox descriptionField;
+    private EditBox typeField;
+    private EditBox categoryField;
+    private EditBox targetField;
+    private EditBox amountField;
+    private EditBox rewardPoolField;
+    private EditBox reputationField;
+    private EditBox poolIdField;
+    private EditBox rewardItemField;
+    private EditBox rewardAmountField;
+    private EditBox xpAmountField;
+    private EditBox itemSearchField;
+    private EditBox targetSearchField;
     private int editingRewardPoolIndex = -1;
     private int pendingDeleteRewardPoolIndex = -1;
     private PoolSource editingRewardPoolSource = PoolSource.ROOT;
@@ -119,7 +118,7 @@ public final class BountyEditorScreen extends Screen {
     private boolean cropSelectorAllBlocks;
 
     public BountyEditorScreen(BountyEditorSnapshot snapshot, String message) {
-        super(Text.translatable("screen.daily_bounty.editor.title"));
+        super(Component.translatable("screen.daily_bounty.editor.title"));
         replaceSnapshot(snapshot, message);
     }
 
@@ -160,12 +159,12 @@ public final class BountyEditorScreen extends Screen {
     }
 
     @Override
-    public boolean shouldPause() {
+    public boolean isPauseScreen() {
         return false;
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         context.fill(0, 0, width, height, 0xA0000000);
         clickAreas.clear();
 
@@ -198,20 +197,20 @@ public final class BountyEditorScreen extends Screen {
         drawHover(context, mouseX, mouseY);
     }
 
-    private void drawTopBar(DrawContext context, int x, int y, int panelWidth) {
+    private void drawTopBar(GuiGraphics context, int x, int y, int panelWidth) {
         drawClippedText(context, tr("screen.daily_bounty.editor.title"),
                 x + 14, y + 10, panelWidth - 84, GOLD);
         button(context, x + panelWidth - 58, y + 8, 42, 17,
                 tr("screen.daily_bounty.editor.close"), RED, () -> {
-                    if (client != null) {
-                        client.setScreen(null);
+                    if (minecraft != null) {
+                        minecraft.setScreen(null);
                     }
                 });
         context.fill(x + 8, y + TOP_BAR_HEIGHT - 2,
                 x + panelWidth - 8, y + TOP_BAR_HEIGHT - 1, 0x66FFD36A);
     }
 
-    private void drawHome(DrawContext context) {
+    private void drawHome(GuiGraphics context) {
         int x = contentLeft();
         int y = contentTop();
         int w = contentWidth();
@@ -267,7 +266,7 @@ public final class BountyEditorScreen extends Screen {
                 tr("screen.daily_bounty.editor.refresh"), TEXT, this::sendRefresh);
     }
 
-    private void drawList(DrawContext context) {
+    private void drawList(GuiGraphics context) {
         List<BountyEditorSnapshot.TaskEntry> tasks = tasksFor(period);
         int x = contentLeft();
         int y = contentTop();
@@ -344,7 +343,7 @@ public final class BountyEditorScreen extends Screen {
     }
 
     private void drawTaskRow(
-            DrawContext context,
+            GuiGraphics context,
             BountyEditorSnapshot.TaskEntry task,
             int index,
             int x,
@@ -368,7 +367,7 @@ public final class BountyEditorScreen extends Screen {
                 () -> openDelete(index));
     }
 
-    private void drawEdit(DrawContext context, int mouseX, int mouseY, float delta) {
+    private void drawEdit(GuiGraphics context, int mouseX, int mouseY, float delta) {
         ensureEditFields();
         updateEditFieldLayout();
         int x = contentLeft();
@@ -395,7 +394,7 @@ public final class BountyEditorScreen extends Screen {
         if (!targetWarning().isBlank()) {
             drawClippedText(context, targetWarning(), x, y + 24, w, RED);
         }
-        if (rewardPoolField != null && !rewardPoolExists(rewardPoolField.getText())) {
+        if (rewardPoolField != null && !rewardPoolExists(rewardPoolField.getValue())) {
             drawClippedText(context,
                     tr("screen.daily_bounty.editor.reward_pool_missing"),
                     x + 100, y + 24, w - 100, RED);
@@ -405,7 +404,7 @@ public final class BountyEditorScreen extends Screen {
         try {
             drawEditFieldLabels(context);
             for (EditField editField : editFields) {
-                TextFieldWidget field = editField.field();
+                EditBox field = editField.field();
                 if (isFieldVisible(field, viewportTop, viewportBottom)) {
                     field.render(context, mouseX, mouseY, delta);
                 }
@@ -421,7 +420,7 @@ public final class BountyEditorScreen extends Screen {
         drawEditBottomBar(context);
     }
 
-    private void drawEditBottomBar(DrawContext context) {
+    private void drawEditBottomBar(GuiGraphics context) {
         ButtonSpec save = new ButtonSpec(
                 tr("screen.daily_bounty.editor.save_temporary"),
                 112, GREEN, this::saveEditToDraft);
@@ -440,7 +439,7 @@ public final class BountyEditorScreen extends Screen {
         }
     }
 
-    private void drawEditFieldLabels(DrawContext context) {
+    private void drawEditFieldLabels(GuiGraphics context) {
         int viewportTop = editViewportTop();
         int viewportBottom = editViewportBottom();
         for (EditField editField : editFields) {
@@ -452,7 +451,7 @@ public final class BountyEditorScreen extends Screen {
     }
 
     private void drawEditSelectorButtons(
-            DrawContext context, int viewportTop, int viewportBottom) {
+            GuiGraphics context, int viewportTop, int viewportBottom) {
         drawSelectorButtonForField(context, typeField, viewportTop, viewportBottom,
                 tr("screen.daily_bounty.editor.choose_type"), this::openTypeSelector);
         drawSelectorButtonForField(context, categoryField, viewportTop, viewportBottom,
@@ -465,8 +464,8 @@ public final class BountyEditorScreen extends Screen {
     }
 
     private void drawSelectorButtonForField(
-            DrawContext context,
-            TextFieldWidget field,
+            GuiGraphics context,
+            EditBox field,
             int viewportTop,
             int viewportBottom,
             String label,
@@ -484,7 +483,7 @@ public final class BountyEditorScreen extends Screen {
                 label, TEAL, action);
     }
 
-    private void drawDeleteConfirm(DrawContext context) {
+    private void drawDeleteConfirm(GuiGraphics context) {
         int x = contentLeft();
         int y = contentTop();
         int w = contentWidth();
@@ -505,7 +504,7 @@ public final class BountyEditorScreen extends Screen {
                         58, TEXT, () -> page = Page.LIST));
     }
 
-    private void drawClearPoolConfirm(DrawContext context) {
+    private void drawClearPoolConfirm(GuiGraphics context) {
         int x = contentLeft();
         int y = contentTop();
         int w = contentWidth();
@@ -523,35 +522,35 @@ public final class BountyEditorScreen extends Screen {
                         58, TEXT, () -> page = Page.LIST));
     }
 
-    private void drawTypeSelector(DrawContext context) {
+    private void drawTypeSelector(GuiGraphics context) {
         ensureEditFields();
         drawSelectorPage(context,
                 tr("screen.daily_bounty.editor.choose_type"),
                 typeOptions(),
-                typeField == null ? "" : typeField.getText(),
+                typeField == null ? "" : typeField.getValue(),
                 SELECTOR_ROW_HEIGHT);
     }
 
-    private void drawCategorySelector(DrawContext context) {
+    private void drawCategorySelector(GuiGraphics context) {
         ensureEditFields();
         drawSelectorPage(context,
                 tr("screen.daily_bounty.editor.choose_category"),
                 categoryOptions(),
-                categoryField == null ? "" : categoryField.getText(),
+                categoryField == null ? "" : categoryField.getValue(),
                 SELECTOR_ROW_HEIGHT);
     }
 
-    private void drawRewardPoolSelector(DrawContext context) {
+    private void drawRewardPoolSelector(GuiGraphics context) {
         ensureEditFields();
         drawSelectorPage(context,
                 tr("screen.daily_bounty.editor.choose_reward_pool"),
                 rewardPoolOptions(),
-                rewardPoolField == null ? "" : rewardPoolField.getText(),
+                rewardPoolField == null ? "" : rewardPoolField.getValue(),
                 REWARD_POOL_ROW_HEIGHT);
     }
 
     private void drawSelectorPage(
-            DrawContext context,
+            GuiGraphics context,
             String title,
             List<SelectorOption> options,
             String currentValue,
@@ -602,7 +601,7 @@ public final class BountyEditorScreen extends Screen {
     }
 
     private void drawSelectorRow(
-            DrawContext context,
+            GuiGraphics context,
             SelectorOption option,
             int x,
             int y,
@@ -623,7 +622,7 @@ public final class BountyEditorScreen extends Screen {
                 () -> selectOption(option.value()));
     }
 
-    private void drawRewardPoolManage(DrawContext context) {
+    private void drawRewardPoolManage(GuiGraphics context) {
         int x = contentLeft();
         int y = contentTop();
         int w = contentWidth();
@@ -682,7 +681,7 @@ public final class BountyEditorScreen extends Screen {
     }
 
     private void drawRewardPoolRow(
-            DrawContext context, ManagedRewardPool pool, int x, int y, int rowWidth) {
+            GuiGraphics context, ManagedRewardPool pool, int x, int y, int rowWidth) {
         context.fill(x, y, x + rowWidth, y + POOL_ROW_HEIGHT - 3, CARD);
         int buttonSpace = 90;
         drawClippedText(context, pool.entry().name(),
@@ -701,7 +700,7 @@ public final class BountyEditorScreen extends Screen {
     }
 
     private void drawRewardPoolEdit(
-            DrawContext context, int mouseX, int mouseY, float delta) {
+            GuiGraphics context, int mouseX, int mouseY, float delta) {
         ensureRewardPoolFields();
         int x = contentLeft();
         int y = contentTop();
@@ -763,7 +762,7 @@ public final class BountyEditorScreen extends Screen {
     }
 
     private void drawRewardPoolEditControls(
-            DrawContext context,
+            GuiGraphics context,
             int mouseX,
             int mouseY,
             float delta,
@@ -823,7 +822,7 @@ public final class BountyEditorScreen extends Screen {
     }
 
     private void drawRewardActionButtons(
-            DrawContext context, int x, int y, int rowWidth) {
+            GuiGraphics context, int x, int y, int rowWidth) {
         int totalGap = BUTTON_GAP * 5;
         int slot = Math.max(1, (rowWidth - totalGap) / 6);
         int cursor = x;
@@ -838,21 +837,21 @@ public final class BountyEditorScreen extends Screen {
                 this::addXpReward);
         cursor += slot + BUTTON_GAP;
         button(context, cursor, y, slot, BUTTON_HEIGHT, "+10", TEXT,
-                () -> xpAmountField.setText("10"));
+                () -> xpAmountField.setValue("10"));
         cursor += slot + BUTTON_GAP;
         button(context, cursor, y, slot, BUTTON_HEIGHT, "+50", TEXT,
-                () -> xpAmountField.setText("50"));
+                () -> xpAmountField.setValue("50"));
         cursor += slot + BUTTON_GAP;
         button(context, cursor, y, slot, BUTTON_HEIGHT, "+100", TEXT,
-                () -> xpAmountField.setText("100"));
+                () -> xpAmountField.setValue("100"));
         cursor += slot + BUTTON_GAP;
         button(context, cursor, y,
                 Math.max(1, rowWidth - (cursor - x)), BUTTON_HEIGHT, "+500", TEXT,
-                () -> xpAmountField.setText("500"));
+                () -> xpAmountField.setValue("500"));
     }
 
     private void drawRewardEditRow(
-            DrawContext context,
+            GuiGraphics context,
             BountyEditorSnapshot.RewardEntry reward,
             int index,
             int x,
@@ -871,7 +870,7 @@ public final class BountyEditorScreen extends Screen {
                 () -> removeEditingReward(index));
     }
 
-    private void drawRewardPoolDeleteConfirm(DrawContext context) {
+    private void drawRewardPoolDeleteConfirm(GuiGraphics context) {
         int x = contentLeft();
         int y = contentTop();
         int w = contentWidth();
@@ -899,7 +898,7 @@ public final class BountyEditorScreen extends Screen {
                         58, TEXT, () -> page = Page.REWARD_POOL_MANAGE));
     }
 
-    private void drawBulkDeleteConfirm(DrawContext context) {
+    private void drawBulkDeleteConfirm(GuiGraphics context) {
         int x = contentLeft();
         int y = contentTop();
         int w = contentWidth();
@@ -922,7 +921,7 @@ public final class BountyEditorScreen extends Screen {
     }
 
     private void drawItemSelector(
-            DrawContext context, int mouseX, int mouseY, float delta) {
+            GuiGraphics context, int mouseX, int mouseY, float delta) {
         ensureRewardPoolFields();
         ensureItemSearchField();
         int x = contentLeft();
@@ -966,7 +965,7 @@ public final class BountyEditorScreen extends Screen {
     }
 
     private void drawItemRow(
-            DrawContext context, ItemOption option, int x, int y, int rowWidth) {
+            GuiGraphics context, ItemOption option, int x, int y, int rowWidth) {
         context.fill(x, y, x + rowWidth, y + ITEM_ROW_HEIGHT - 3, CARD);
         int selectWidth = 42;
         drawClippedText(context, option.displayName() + "  " + option.id(),
@@ -977,7 +976,7 @@ public final class BountyEditorScreen extends Screen {
     }
 
     private void drawTargetSelector(
-            DrawContext context, int mouseX, int mouseY, float delta) {
+            GuiGraphics context, int mouseX, int mouseY, float delta) {
         ensureEditFields();
         ensureTargetSearchField();
         int x = contentLeft();
@@ -989,7 +988,7 @@ public final class BountyEditorScreen extends Screen {
                 tr("screen.daily_bounty.editor.back_to_edit"), TEXT,
                 this::returnToEditPage);
         drawClippedText(context, tr("screen.daily_bounty.editor.current_target")
-                        + "：" + (targetField == null ? "" : targetField.getText()),
+                        + "：" + (targetField == null ? "" : targetField.getValue()),
                 x, y + 13, w, MUTED);
         if (targetSelectorMode == TargetSelectorMode.CROP) {
             int toggleY = y + 26;
@@ -1053,7 +1052,7 @@ public final class BountyEditorScreen extends Screen {
     }
 
     private void drawTargetRow(
-            DrawContext context, TargetOption option, int x, int y, int rowWidth) {
+            GuiGraphics context, TargetOption option, int x, int y, int rowWidth) {
         context.fill(x, y, x + rowWidth, y + TARGET_ROW_HEIGHT - 3, CARD);
         int selectWidth = 48;
         int textWidth = Math.max(20, rowWidth - selectWidth - 14);
@@ -1071,7 +1070,7 @@ public final class BountyEditorScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         double mouseX = click.x();
         double mouseY = click.y();
         int button = click.button();
@@ -1079,7 +1078,7 @@ public final class BountyEditorScreen extends Screen {
             for (int index = clickAreas.size() - 1; index >= 0; index--) {
                 ClickArea area = clickAreas.get(index);
                 if (area.contains(mouseX, mouseY)) {
-                    clearFocus();
+                    clearEditorFocus();
                     area.action().run();
                     return true;
                 }
@@ -1089,7 +1088,7 @@ public final class BountyEditorScreen extends Screen {
         if (page == Page.EDIT && isMouseInEditViewport(mouseX, mouseY)) {
             updateEditFieldLayout();
             for (EditField editField : editFields) {
-                TextFieldWidget field = editField.field();
+                EditBox field = editField.field();
                 if (isFieldVisible(field, editViewportTop(), editViewportBottom())
                         && field.mouseClicked(click, doubled)) {
                     setFocusedField(field);
@@ -1137,7 +1136,7 @@ public final class BountyEditorScreen extends Screen {
             setFocusedField(targetSearchField);
             return true;
         }
-        clearFocus();
+        clearEditorFocus();
         return true;
     }
 
@@ -1197,7 +1196,7 @@ public final class BountyEditorScreen extends Screen {
     }
 
     @Override
-    public boolean charTyped(CharInput input) {
+    public boolean charTyped(CharacterEvent input) {
         if (focusedField != null && focusedField.charTyped(input)) {
             return true;
         }
@@ -1205,17 +1204,17 @@ public final class BountyEditorScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(KeyInput input) {
+    public boolean keyPressed(KeyEvent input) {
         if (focusedField != null && focusedField.keyPressed(input)) {
             return true;
         }
-        if (input.isTab() && page == Page.EDIT) {
+        if (input.isCycleFocus() && page == Page.EDIT) {
             focusNextField();
             return true;
         }
         if (input.isEscape()) {
-            if (page == Page.HOME && client != null) {
-                client.setScreen(null);
+            if (page == Page.HOME && minecraft != null) {
+                minecraft.setScreen(null);
             } else if (isSelectorPage(page)) {
                 returnToEditPage();
             } else if (page == Page.ITEM_SELECT) {
@@ -1230,7 +1229,7 @@ public final class BountyEditorScreen extends Screen {
             } else if (page == Page.REWARD_POOL_BULK_DELETE) {
                 page = Page.REWARD_POOL_MANAGE;
             } else {
-                clearFocus();
+                clearEditorFocus();
                 clearEditFields();
                 page = page == Page.EDIT || page == Page.DELETE
                         || page == Page.CLEAR_POOL ? Page.LIST : Page.HOME;
@@ -1271,14 +1270,14 @@ public final class BountyEditorScreen extends Screen {
         pendingDelete = tasks.get(index);
         pendingDeleteIndex = index;
         pendingDeletePeriod = period;
-        clearFocus();
+        clearEditorFocus();
         page = Page.DELETE;
     }
 
     private void openClearPoolConfirm() {
         pendingClearPeriod = period;
         pendingClearCount = tasksFor(period).size();
-        clearFocus();
+        clearEditorFocus();
         page = Page.CLEAR_POOL;
     }
 
@@ -1326,33 +1325,33 @@ public final class BountyEditorScreen extends Screen {
         }
         pendingDeleteRewardPoolIndex = index;
         pendingDeleteRewardPoolSource = pool.source();
-        clearFocus();
+        clearEditorFocus();
         page = Page.REWARD_POOL_DELETE;
     }
 
     private void openBulkDelete(BulkDeleteAction action) {
         pendingBulkDeleteAction = action;
-        clearFocus();
+        clearEditorFocus();
         page = Page.REWARD_POOL_BULK_DELETE;
     }
 
     private void openTypeSelector() {
         ensureEditFields();
-        clearFocus();
+        clearEditorFocus();
         selectorScrollOffset = 0;
         page = Page.TYPE_SELECT;
     }
 
     private void openCategorySelector() {
         ensureEditFields();
-        clearFocus();
+        clearEditorFocus();
         selectorScrollOffset = 0;
         page = Page.CATEGORY_SELECT;
     }
 
     private void openRewardPoolSelector() {
         ensureEditFields();
-        clearFocus();
+        clearEditorFocus();
         selectorScrollOffset = 0;
         page = Page.REWARD_POOL_SELECT;
     }
@@ -1366,7 +1365,7 @@ public final class BountyEditorScreen extends Screen {
         }
         targetSelectorMode = mode;
         cropSelectorAllBlocks = false;
-        clearFocus();
+        clearEditorFocus();
         itemSelectorScrollOffset = 0;
         page = Page.TARGET_SELECT;
         ensureTargetSearchField();
@@ -1375,7 +1374,7 @@ public final class BountyEditorScreen extends Screen {
 
     private void returnToEditPage() {
         ensureEditFields();
-        clearFocus();
+        clearEditorFocus();
         selectorScrollOffset = 0;
         page = Page.EDIT;
         updateEditFieldLayout();
@@ -1383,7 +1382,7 @@ public final class BountyEditorScreen extends Screen {
 
     private void returnToRewardPoolEdit() {
         ensureRewardPoolFields();
-        clearFocus();
+        clearEditorFocus();
         itemSelectorScrollOffset = 0;
         page = Page.REWARD_POOL_EDIT;
         updateRewardPoolFieldLayout();
@@ -1392,11 +1391,11 @@ public final class BountyEditorScreen extends Screen {
     private void selectOption(String value) {
         ensureEditFields();
         if (page == Page.TYPE_SELECT && typeField != null) {
-            typeField.setText(value);
+            typeField.setValue(value);
         } else if (page == Page.CATEGORY_SELECT && categoryField != null) {
-            categoryField.setText(value);
+            categoryField.setValue(value);
         } else if (page == Page.REWARD_POOL_SELECT && rewardPoolField != null) {
-            rewardPoolField.setText(value);
+            rewardPoolField.setValue(value);
         }
         returnToEditPage();
     }
@@ -1464,15 +1463,15 @@ public final class BountyEditorScreen extends Screen {
                         ? tasksFor(period).get(selectedIndex)
                         : null;
         BountyEditorSnapshot.TaskEntry entry = new BountyEditorSnapshot.TaskEntry(
-                idField.getText().trim(),
-                titleField.getText().trim(),
-                descriptionField.getText().trim(),
-                typeField.getText().trim(),
-                categoryField.getText().trim(),
-                targetField.getText().trim(),
-                parsePositiveInt(amountField.getText(), 1),
-                rewardPoolField.getText().trim(),
-                reputationField.getText().trim(),
+                idField.getValue().trim(),
+                titleField.getValue().trim(),
+                descriptionField.getValue().trim(),
+                typeField.getValue().trim(),
+                categoryField.getValue().trim(),
+                targetField.getValue().trim(),
+                parsePositiveInt(amountField.getValue(), 1),
+                rewardPoolField.getValue().trim(),
+                reputationField.getValue().trim(),
                 original == null ? List.of() : original.directRewards());
         List<BountyEditorSnapshot.TaskEntry> tasks = tasksFor(period);
         if (creatingTask) {
@@ -1487,27 +1486,27 @@ public final class BountyEditorScreen extends Screen {
 
     private String validateFields() {
         ensureEditFields();
-        if (!idField.getText().matches("[a-z0-9_\\-.]+")) {
+        if (!idField.getValue().matches("[a-z0-9_\\-.]+")) {
             return "任务ID 只能包含小写字母、数字、_、-、.";
         }
-        if (titleField.getText().isBlank()
-                || descriptionField.getText().isBlank()
-                || targetField.getText().isBlank()) {
+        if (titleField.getValue().isBlank()
+                || descriptionField.getValue().isBlank()
+                || targetField.getValue().isBlank()) {
             return "任务标题 / 任务说明 / 目标ID 不能为空";
         }
-        if (parsePositiveInt(amountField.getText(), -1) <= 0) {
+        if (parsePositiveInt(amountField.getValue(), -1) <= 0) {
             return "目标数量必须大于 0";
         }
-        if (!reputationField.getText().isBlank()
-                && parseNonNegativeInt(reputationField.getText(), -1) < 0) {
+        if (!reputationField.getValue().isBlank()
+                && parseNonNegativeInt(reputationField.getValue(), -1) < 0) {
             return "声望必须为空或非负整数";
         }
         for (int index = 0; index < tasksFor(period).size(); index++) {
             if (!creatingTask && index == selectedIndex) {
                 continue;
             }
-            if (tasksFor(period).get(index).id().equals(idField.getText().trim())) {
-                return "任务ID 已存在：" + idField.getText().trim();
+            if (tasksFor(period).get(index).id().equals(idField.getValue().trim())) {
+                return "任务ID 已存在：" + idField.getValue().trim();
             }
         }
         return "";
@@ -1584,11 +1583,11 @@ public final class BountyEditorScreen extends Screen {
         editingXpRewardIndex = -1;
     }
 
-    private TextFieldWidget createStandaloneField(
+    private EditBox createStandaloneField(
             String label, String value, boolean editable) {
-        TextFieldWidget field = new TextFieldWidget(
-                textRenderer, 0, 0, 80, FIELD_HEIGHT, Text.literal(label));
-        field.setText(value == null ? "" : value);
+        EditBox field = new EditBox(
+                font, 0, 0, 80, FIELD_HEIGHT, Component.literal(label));
+        field.setValue(value == null ? "" : value);
         field.setEditable(editable);
         field.setMaxLength(4096);
         return field;
@@ -1688,14 +1687,14 @@ public final class BountyEditorScreen extends Screen {
     }
 
     private void addItemReward() {
-        String item = rewardItemField == null ? "" : rewardItemField.getText().trim();
+        String item = rewardItemField == null ? "" : rewardItemField.getValue().trim();
         Identifier itemId = Identifier.tryParse(item);
-        if (itemId == null || !Registries.ITEM.containsId(itemId)) {
+        if (itemId == null || !BuiltInRegistries.ITEM.containsKey(itemId)) {
             statusMessage = tr("screen.daily_bounty.editor.invalid_item") + "：" + item;
             return;
         }
         int count = parsePositiveInt(
-                rewardAmountField == null ? "" : rewardAmountField.getText(), -1);
+                rewardAmountField == null ? "" : rewardAmountField.getValue(), -1);
         if (count <= 0) {
             statusMessage = tr("screen.daily_bounty.editor.invalid_reward_amount");
             return;
@@ -1708,7 +1707,7 @@ public final class BountyEditorScreen extends Screen {
 
     private void addXpReward() {
         int amount = parsePositiveInt(
-                xpAmountField == null ? "" : xpAmountField.getText(), -1);
+                xpAmountField == null ? "" : xpAmountField.getValue(), -1);
         if (amount <= 0) {
             statusMessage = tr("screen.daily_bounty.editor.invalid_reward_amount");
             return;
@@ -1736,7 +1735,7 @@ public final class BountyEditorScreen extends Screen {
         }
         editingXpRewardIndex = index;
         if (xpAmountField != null) {
-            xpAmountField.setText(Integer.toString(Math.max(1, reward.amount())));
+            xpAmountField.setValue(Integer.toString(Math.max(1, reward.amount())));
             setFocusedField(xpAmountField);
         }
     }
@@ -1754,7 +1753,7 @@ public final class BountyEditorScreen extends Screen {
     }
 
     private void saveRewardPoolDraft() {
-        String id = poolIdField == null ? "" : poolIdField.getText().trim();
+        String id = poolIdField == null ? "" : poolIdField.getValue().trim();
         if (id.isBlank() || !id.matches("[a-z0-9_\\-.]+")) {
             statusMessage = tr("screen.daily_bounty.editor.invalid_reward_pool_id");
             return;
@@ -1797,7 +1796,7 @@ public final class BountyEditorScreen extends Screen {
 
     private void openItemSelector() {
         ensureRewardPoolFields();
-        clearFocus();
+        clearEditorFocus();
         itemSelectorScrollOffset = 0;
         page = Page.ITEM_SELECT;
         ensureItemSearchField();
@@ -1806,14 +1805,14 @@ public final class BountyEditorScreen extends Screen {
 
     private void selectItem(String itemId) {
         ensureRewardPoolFields();
-        rewardItemField.setText(itemId);
+        rewardItemField.setValue(itemId);
         returnToRewardPoolEdit();
     }
 
     private void selectTarget(String targetId) {
         ensureEditFields();
         if (targetField != null) {
-            targetField.setText(targetId);
+            targetField.setValue(targetId);
         }
         returnToEditPage();
     }
@@ -1891,10 +1890,10 @@ public final class BountyEditorScreen extends Screen {
         updateEditFieldLayout();
     }
 
-    private TextFieldWidget createField(String label, String value, boolean editable) {
-        TextFieldWidget field = new TextFieldWidget(
-                textRenderer, 0, 0, 80, FIELD_HEIGHT, Text.literal(label));
-        field.setText(value == null ? "" : value);
+    private EditBox createField(String label, String value, boolean editable) {
+        EditBox field = new EditBox(
+                font, 0, 0, 80, FIELD_HEIGHT, Component.literal(label));
+        field.setValue(value == null ? "" : value);
         field.setEditable(editable);
         field.setMaxLength(4096);
         editFields.add(new EditField(label, field, 0, 0, 80, editable));
@@ -1953,7 +1952,7 @@ public final class BountyEditorScreen extends Screen {
     }
 
     private void layoutField(
-            TextFieldWidget field, int x, int fieldWidth, int baseTop, int logicalY) {
+            EditBox field, int x, int fieldWidth, int baseTop, int logicalY) {
         field.setX(x);
         field.setY(baseTop + logicalY - formScrollOffset + FIELD_INPUT_OFFSET);
         field.setWidth(Math.max(40, fieldWidth));
@@ -2022,7 +2021,7 @@ public final class BountyEditorScreen extends Screen {
     }
 
     private void clearEditFields() {
-        clearFocus();
+        clearEditorFocus();
         editFields.clear();
         idField = null;
         titleField = null;
@@ -2037,7 +2036,7 @@ public final class BountyEditorScreen extends Screen {
         formScrollOffset = 0;
     }
 
-    private void setFocusedField(TextFieldWidget field) {
+    private void setFocusedField(EditBox field) {
         for (EditField editField : editFields) {
             editField.field().setFocused(editField.field() == field);
         }
@@ -2065,7 +2064,7 @@ public final class BountyEditorScreen extends Screen {
         focusedField = field;
     }
 
-    private void clearFocus() {
+    private void clearEditorFocus() {
         if (focusedField != null) {
             focusedField.setFocused(false);
         }
@@ -2098,7 +2097,7 @@ public final class BountyEditorScreen extends Screen {
         int start = focusedField == null ? -1 : indexOf(focusedField);
         for (int step = 1; step <= editFields.size(); step++) {
             EditField editField = editFields.get((start + step) % editFields.size());
-            TextFieldWidget field = editField.field();
+            EditBox field = editField.field();
             if (editField.editable()) {
                 setFocusedField(field);
                 scrollFieldIntoView(field);
@@ -2107,7 +2106,7 @@ public final class BountyEditorScreen extends Screen {
         }
     }
 
-    private int indexOf(TextFieldWidget field) {
+    private int indexOf(EditBox field) {
         for (int index = 0; index < editFields.size(); index++) {
             if (editFields.get(index).field() == field) {
                 return index;
@@ -2116,7 +2115,7 @@ public final class BountyEditorScreen extends Screen {
         return -1;
     }
 
-    private void scrollFieldIntoView(TextFieldWidget field) {
+    private void scrollFieldIntoView(EditBox field) {
         int viewportTop = editViewportTop();
         int viewportBottom = editViewportBottom();
         if (field.getY() < viewportTop) {
@@ -2223,7 +2222,7 @@ public final class BountyEditorScreen extends Screen {
 
     private List<ItemOption> itemOptions() {
         String query = itemSearchField == null
-                ? "" : itemSearchField.getText().trim().toLowerCase(Locale.ROOT);
+                ? "" : itemSearchField.getValue().trim().toLowerCase(Locale.ROOT);
         List<ItemOption> options = new ArrayList<>();
         for (BountyEditorSnapshot.TargetChoice choice : snapshot.itemChoices()) {
             String searchable = searchable(choice);
@@ -2237,7 +2236,7 @@ public final class BountyEditorScreen extends Screen {
 
     private List<TargetOption> targetOptions() {
         String query = targetSearchField == null
-                ? "" : targetSearchField.getText().trim().toLowerCase(Locale.ROOT);
+                ? "" : targetSearchField.getValue().trim().toLowerCase(Locale.ROOT);
         List<TargetOption> options = new ArrayList<>(switch (targetSelectorMode) {
             case ENTITY -> optionsFromChoices(snapshot.entityChoices(), query, "");
             case BLOCK -> optionsFromChoices(snapshot.blockChoices(), query, "");
@@ -2698,7 +2697,7 @@ public final class BountyEditorScreen extends Screen {
                 Math.min(rewardEditScrollOffset, maxRewardEditScroll()));
     }
 
-    private boolean isFieldVisible(TextFieldWidget field, int viewportTop, int viewportBottom) {
+    private boolean isFieldVisible(EditBox field, int viewportTop, int viewportBottom) {
         return field.getY() + FIELD_HEIGHT >= viewportTop && field.getY() < viewportBottom;
     }
 
@@ -2711,7 +2710,7 @@ public final class BountyEditorScreen extends Screen {
     }
 
     private void button(
-            DrawContext context,
+            GuiGraphics context,
             int x,
             int y,
             int buttonWidth,
@@ -2732,7 +2731,7 @@ public final class BountyEditorScreen extends Screen {
         clickAreas.add(new ClickArea(x, y, buttonWidth, buttonHeight, label, action));
     }
 
-    private void drawBottomButtonRow(DrawContext context, ButtonSpec... buttons) {
+    private void drawBottomButtonRow(GuiGraphics context, ButtonSpec... buttons) {
         int x = contentLeft();
         int y = bottomButtonY();
         int w = contentWidth();
@@ -2762,7 +2761,7 @@ public final class BountyEditorScreen extends Screen {
     }
 
     private void drawScrollbar(
-            DrawContext context,
+            GuiGraphics context,
             int x,
             int y,
             int viewportHeight,
@@ -2779,49 +2778,49 @@ public final class BountyEditorScreen extends Screen {
     }
 
     private boolean isMouseOver(int x, int y, int buttonWidth, int buttonHeight) {
-        double mouseX = client == null ? -1 : client.mouse.getX()
-                * this.width / client.getWindow().getWidth();
-        double mouseY = client == null ? -1 : client.mouse.getY()
-                * this.height / client.getWindow().getHeight();
+        double mouseX = minecraft == null ? -1 : minecraft.mouseHandler.xpos()
+                * this.width / minecraft.getWindow().getScreenWidth();
+        double mouseY = minecraft == null ? -1 : minecraft.mouseHandler.ypos()
+                * this.height / minecraft.getWindow().getScreenHeight();
         return mouseX >= x && mouseX < x + buttonWidth
                 && mouseY >= y && mouseY < y + buttonHeight;
     }
 
-    private void drawHover(DrawContext context, int mouseX, int mouseY) {
+    private void drawHover(GuiGraphics context, int mouseX, int mouseY) {
         for (ClickArea area : clickAreas) {
             if (area.contains(mouseX, mouseY)) {
-                context.drawTooltip(textRenderer, Text.literal(area.hover()), mouseX, mouseY);
+                context.setTooltipForNextFrame(font, Component.literal(area.hover()), mouseX, mouseY);
                 return;
             }
         }
     }
 
-    private void drawText(DrawContext context, String text, int x, int y, int color) {
-        context.drawText(textRenderer, text, x, y, color, false);
+    private void drawText(GuiGraphics context, String text, int x, int y, int color) {
+        context.drawString(font, text, x, y, color, false);
     }
 
     private void drawClippedText(
-            DrawContext context, String text, int x, int y, int maxWidth, int color) {
-        context.drawText(textRenderer, clippedText(text, maxWidth), x, y, color, false);
+            GuiGraphics context, String text, int x, int y, int maxWidth, int color) {
+        context.drawString(font, clippedText(text, maxWidth), x, y, color, false);
     }
 
-    private void drawRightText(DrawContext context, String text, int rightX, int y, int color) {
-        context.drawText(textRenderer, text, rightX - textRenderer.getWidth(text), y, color, false);
+    private void drawRightText(GuiGraphics context, String text, int rightX, int y, int color) {
+        context.drawString(font, text, rightX - font.width(text), y, color, false);
     }
 
-    private void drawCenteredText(DrawContext context, String text, int centerX, int y, int color) {
-        context.drawText(textRenderer, text, centerX - textRenderer.getWidth(text) / 2, y, color, false);
+    private void drawCenteredText(GuiGraphics context, String text, int centerX, int y, int color) {
+        context.drawString(font, text, centerX - font.width(text) / 2, y, color, false);
     }
 
     private String clippedText(String text, int maxWidth) {
         String safe = text == null ? "" : text;
-        if (textRenderer.getWidth(safe) <= maxWidth) {
+        if (font.width(safe) <= maxWidth) {
             return safe;
         }
         String suffix = "...";
         int end = safe.length();
         while (end > 0
-                && textRenderer.getWidth(safe.substring(0, end)) + textRenderer.getWidth(suffix)
+                && font.width(safe.substring(0, end)) + font.width(suffix)
                 > maxWidth) {
             end--;
         }
@@ -2829,21 +2828,21 @@ public final class BountyEditorScreen extends Screen {
     }
 
     private void drawWrapped(
-            DrawContext context,
+            GuiGraphics context,
             String text,
             int x,
             int y,
             int wrapWidth,
             int color,
             int maxLines) {
-        List<OrderedText> lines = textRenderer.wrapLines(Text.literal(text), wrapWidth);
+        List<FormattedCharSequence> lines = font.split(Component.literal(text), wrapWidth);
         for (int index = 0; index < lines.size() && index < maxLines; index++) {
-            context.drawText(textRenderer, lines.get(index), x, y + index * 10, color, false);
+            context.drawString(font, lines.get(index), x, y + index * 10, color, false);
         }
     }
 
     private String tr(String key) {
-        return I18n.translate(key);
+        return I18n.get(key);
     }
 
     private String periodName(Period period) {
@@ -2854,7 +2853,7 @@ public final class BountyEditorScreen extends Screen {
 
     private String rewardPoolEditStatusText() {
         PoolSource source = creatingRewardPool ? newRewardPoolSource : editingRewardPoolSource;
-        String id = poolIdField == null ? "" : poolIdField.getText();
+        String id = poolIdField == null ? "" : poolIdField.getValue();
         String status = source == PoolSource.PROFILE || findProfileRewardPool(id) < 0
                 ? tr("screen.daily_bounty.editor.pool_effective")
                 : tr("screen.daily_bounty.editor.pool_overridden");
@@ -2888,7 +2887,7 @@ public final class BountyEditorScreen extends Screen {
         if (typeField == null) {
             return null;
         }
-        return switch (safeLower(typeField.getText())) {
+        return switch (safeLower(typeField.getValue())) {
             case "kill_entity" -> TargetSelectorMode.ENTITY;
             case "mine_block" -> TargetSelectorMode.BLOCK;
             case "submit_item" -> TargetSelectorMode.ITEM;
@@ -2916,7 +2915,7 @@ public final class BountyEditorScreen extends Screen {
         if (typeField == null) {
             return "";
         }
-        return switch (safeLower(typeField.getText())) {
+        return switch (safeLower(typeField.getValue())) {
             case "kill_entity" -> tr("screen.daily_bounty.editor.target_hint.kill_entity");
             case "mine_block" -> tr("screen.daily_bounty.editor.target_hint.mine_block");
             case "submit_item" -> tr("screen.daily_bounty.editor.target_hint.submit_item");
@@ -2930,10 +2929,10 @@ public final class BountyEditorScreen extends Screen {
 
     private String targetWarning() {
         TargetSelectorMode mode = targetSelectorModeForType();
-        if (mode == null || targetField == null || targetField.getText().isBlank()) {
+        if (mode == null || targetField == null || targetField.getValue().isBlank()) {
             return "";
         }
-        String target = targetField.getText().trim();
+        String target = targetField.getValue().trim();
         if (targetExistsForMode(mode, target)) {
             return "";
         }
@@ -3036,7 +3035,7 @@ public final class BountyEditorScreen extends Screen {
 
     private record EditField(
             String label,
-            TextFieldWidget field,
+            EditBox field,
             int logicalX,
             int logicalY,
             int width,

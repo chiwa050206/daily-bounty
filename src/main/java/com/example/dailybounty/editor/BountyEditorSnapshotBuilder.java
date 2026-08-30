@@ -7,17 +7,6 @@ import com.example.dailybounty.config.RewardProfileDefinition;
 import com.example.dailybounty.config.TaskDefinition;
 import com.example.dailybounty.task.TaskCategory;
 import com.example.dailybounty.task.TaskType;
-import net.minecraft.block.Block;
-import net.minecraft.block.Blocks;
-import net.minecraft.entity.EntityType;
-import net.minecraft.item.Item;
-import net.minecraft.registry.DynamicRegistryManager;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.util.Identifier;
-import net.minecraft.world.biome.Biome;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
@@ -25,6 +14,16 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * Builds editor snapshots from the authoritative loaded config.
@@ -38,7 +37,7 @@ public final class BountyEditorSnapshotBuilder {
     }
 
     public static BountyEditorSnapshot build(
-            BountyConfig config, DynamicRegistryManager registryManager) {
+            BountyConfig config, RegistryAccess registryManager) {
         boolean editable = config.getSchemaVersion() != null
                 && config.getSchemaVersion() >= BountyConfig.CURRENT_SCHEMA_VERSION
                 && config.isCategoryPoolMode();
@@ -69,20 +68,20 @@ public final class BountyEditorSnapshotBuilder {
 
     private static List<BountyEditorSnapshot.TargetChoice> entityChoices() {
         List<BountyEditorSnapshot.TargetChoice> choices = new ArrayList<>();
-        for (Identifier id : Registries.ENTITY_TYPE.getIds()) {
-            EntityType<?> entityType = Registries.ENTITY_TYPE.get(id);
+        for (Identifier id : BuiltInRegistries.ENTITY_TYPE.keySet()) {
+            EntityType<?> entityType = BuiltInRegistries.ENTITY_TYPE.getValue(id);
             if (EntityType.PLAYER.equals(entityType)) {
                 continue;
             }
-            choices.add(choice(id, entityType.getName().getString()));
+            choices.add(choice(id, entityType.getDescription().getString()));
         }
         return sortedChoices(choices);
     }
 
     private static List<BountyEditorSnapshot.TargetChoice> blockChoices() {
         List<BountyEditorSnapshot.TargetChoice> choices = new ArrayList<>();
-        for (Identifier id : Registries.BLOCK.getIds()) {
-            Block block = Registries.BLOCK.get(id);
+        for (Identifier id : BuiltInRegistries.BLOCK.keySet()) {
+            Block block = BuiltInRegistries.BLOCK.getValue(id);
             if (Blocks.AIR.equals(block)) {
                 continue;
             }
@@ -93,21 +92,21 @@ public final class BountyEditorSnapshotBuilder {
 
     private static List<BountyEditorSnapshot.TargetChoice> itemChoices() {
         List<BountyEditorSnapshot.TargetChoice> choices = new ArrayList<>();
-        for (Identifier id : Registries.ITEM.getIds()) {
-            Item item = Registries.ITEM.get(id);
+        for (Identifier id : BuiltInRegistries.ITEM.keySet()) {
+            Item item = BuiltInRegistries.ITEM.getValue(id);
             choices.add(choice(id, item.getName().getString()));
         }
         return sortedChoices(choices);
     }
 
     private static List<BountyEditorSnapshot.TargetChoice> biomeChoices(
-            DynamicRegistryManager registryManager) {
+            RegistryAccess registryManager) {
         if (registryManager == null) {
             return List.of();
         }
-        Registry<Biome> registry = registryManager.getOrThrow(RegistryKeys.BIOME);
+        Registry<Biome> registry = registryManager.lookupOrThrow(Registries.BIOME);
         List<BountyEditorSnapshot.TargetChoice> choices = new ArrayList<>();
-        for (Identifier id : registry.getIds()) {
+        for (Identifier id : registry.keySet()) {
             choices.add(choice(id, readableName(id)));
         }
         return sortedChoices(choices);
