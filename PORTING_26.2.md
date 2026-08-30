@@ -1,0 +1,140 @@
+# Daily Bounty 移植计划：Minecraft 26.2
+
+> 计划日期：2026-08-30  
+> 状态：官方资料和 26.2 class/JAR 接口审计完成；尚未创建分支、修改源码、升级世界或产出可用 JAR。
+
+## 1. 结论
+
+26.2 可以作为未来 Active 版本，但这是一次**高难度平台迁移**，不是普通的 Yarn 小版本移植。26.1 起 Minecraft 发布物不再混淆，Java 升到 25，Fabric Loom 构建模型变化；26.2 又重组 GUI/渲染和注册 API。[Fabric 26.1 说明](https://www.fabricmc.net/2026/03/14/261.html)、[Fabric 26.2 说明](https://fabricmc.net/2026/06/15/262.html)
+
+最重要的数据风险是 SavedData/PersistentState 的物理路径命名空间化。即使 Daily Bounty 自己的 NBT 键完全不变，旧的 `world/data/daily_bounty.dat` 也不能被假定会自动出现在 26.2 所查找的位置。移植必须把真实 1.21.7 世界升级作为发布阻断测试。
+
+## 2. 建议基线与分支
+
+- 建议新分支：`mc/26.2`。
+- 建议起点：**完成、验证并改用 Mojang 官方映射后的 `mc/1.21.11` 发布候选提交**，而不是直接从 1.21.7 跳转。
+- 理由：1.21.11 先隔离 1.21.x API 变化，再用官方映射建立语义桥；26.2 提交可以集中处理非混淆构建、Java 25 和真实平台行为变化。
+- 如果 1.21.11 最终不实施，才制定单独的 1.21.7 → Mojang mappings → 26.2 临时桥接计划，不能直接机械替换所有类名。
+- 本文不创建分支，也不执行 push、merge、rebase、tag、release 或世界原地升级。
+
+## 3. 候选工具链
+
+以下值来自 2026-08-30 官方资料；创建分支时重新核验并固定校验：
+
+| 项目 | 候选值 | 迁移意义 |
+| --- | --- | --- |
+| Minecraft | `26.2` | 精确目标版本 |
+| Java | `25` | 编译、运行和 CI 均升级；官方版本 metadata 要求 Java 25 |
+| Gradle Wrapper | `9.5.1` | Fabric 26.2 指南所用版本，仓库当前已是 9.5.1 |
+| Fabric Loader | `0.19.3` | 当前稳定版 |
+| Fabric API | `0.158.0+26.2` | Maven metadata 当前最新 26.2 构建 |
+| Loom | `1.17` 系列；优先验证现有 `1.17.13` | Fabric 26.2 指南基线；最终选择稳定、可复现版本 |
+| mappings | 无 Yarn 行 | 26.x 直接使用非混淆游戏名称 |
+
+构建脚本应使用 `id 'net.fabricmc.fabric-loom'`，依赖采用普通 Gradle configuration，普通 `jar` 是发布产物，不再依赖旧的 `remapJar` 工作流。以官方 [Fabric example mod 26.2 分支](https://github.com/FabricMC/fabric-example-mod/tree/26.2) 和 [Loom 文档](https://docs.fabricmc.net/develop/loom/) 为基准更新 `verifyModJar`，不能照搬 1.21.x task 名称。
+
+版本来源：[Fabric Loader 26.2 metadata](https://meta.fabricmc.net/v2/versions/loader/26.2)、[Fabric API Maven metadata](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml)、[Minecraft Java 26.2 发布说明](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-2)。
+
+## 4. “映射改名”与“真实 API 变化”必须分开
+
+### 4.1 1.21.11 官方映射桥中的主要机械改名
+
+例如 Yarn 的 `ServerPlayerEntity`、`NbtCompound`、`Text`、`Screen`/`DrawContext`、`PacketCodec`/`CustomPayload` 会先对应到 Mojang 语义名。这个阶段原则上不改行为、ID、NBT 键或 payload 内容。
+
+### 4.2 26.2 的真实平台变化
+
+| 变化 | 对项目的影响 |
+| --- | --- |
+| Java 25 与非混淆 JAR | CI/JDK、Loom plugin、dependency configuration、JAR 验证全部调整 |
+| 标识符/注册表 API | 实际 26.2 使用 `net.minecraft.resources.Identifier` 等新名称；目标解析、item 注册、editor choice 要逐项核对，不可假定 1.21 Mojang 名称永久稳定 |
+| Fabric payload 方向 API | `PayloadTypeRegistry.playC2S/playS2C` 迁为 serverbound/clientbound 语义；所有 C2S/S2C 注册和线程/权限检查重验 |
+| GUI 访问 | 设置 Screen 移至 `Minecraft.getInstance().gui.setScreen(...)`；不能只替换方法名 |
+| GUI 渲染/输入 | `Screen` 使用 render-state 提取流程，键鼠参数为事件对象；两个自定义 Screen 尤其是 3,000+ 行编辑器需要结构性适配 |
+| 物品/创造栏 | 26.1 引入 `ItemStackTemplate`，Fabric `ItemGroupEvents` 改为 `CreativeModeTabEvents`；审计任何过早创建的静态 ItemStack |
+| 权限 | 数字 `hasPermissionLevel(2)` 迁为 `PermissionSet`/`Permissions.COMMANDS_GAMEMASTER` 等语义权限；必须保持 OP2 + creative，不得放宽 |
+| villager trade 数据化 | trade tracker 目前依赖统计/轮询，不直接编辑交易表，但必须验证真实交易是否仍产生同样统计增量 |
+| SavedData 类型和路径 | type ID 使用 `Identifier`，文件按命名空间解析；这是存档迁移，不是简单类名替换 |
+
+Fabric API 的官方重命名清单见 [26.1 Fabric API 移植指南](https://github.com/FabricMC/fabric-docs/blob/main/versions/26.1.2/develop/porting/fabric-api.md)，26.2 总体步骤见 [Fabric porting 指南](https://docs.fabricmc.net/develop/porting/index)。
+
+## 5. 存档迁移专项
+
+### 5.1 已确认事实
+
+- 1.21.7 当前状态文件是 overworld 的 `data/daily_bounty.dat`。
+- 对官方 26.2 client JAR 的接口审计显示，`SavedDataType` 接受 `Identifier`，`SavedDataStorage` 通过该 ID 解析文件；命名空间会进入路径。
+- Minecraft 26.1 同时重构世界数据布局，顶层数据命名空间化并调整维度数据位置。[Minecraft Java 26.1 发布说明](https://www.minecraft.net/nb-no/article/minecraft-java-edition-26-1)
+- 26.2 `CompoundTag` 仍能表达现有字段，因此首选保持内部 NBT schema 原样，只迁移容器/API/物理位置。
+
+### 5.2 必须先用夹具确认的路径
+
+不能仅凭类签名猜测 Mojang world upgrader 会把旧文件移动到哪里。测试矩阵至少包括：
+
+1. 未经 26.x 启动的 1.21.7 世界副本，内含两个玩家、已完成未领取任务、历史、声望、重抽 nonce 和通知设置。
+2. 让原版/带 Mod 26.2 world upgrade 在副本上运行，记录升级前后所有候选路径。
+3. 检查 `data/daily_bounty.dat`、可能的 `data/minecraft/daily_bounty.dat` 与最终 `data/daily_bounty/daily_bounty.dat`；这里列出的是待验证候选，不是既成结论。
+4. 对最终 26.2 canonical ID/path 做加载、保存、重启和回滚验证。
+
+### 5.3 迁移器要求
+
+- 启动时先找 canonical 文件；只有不存在时才检查明确列出的 legacy 候选。
+- 发现多个候选必须拒绝猜测并记录可操作错误，避免覆盖更新的数据。
+- 读取旧数据并完成完整校验后，先备份原文件，再在同一文件系统临时写入、fsync/close、原子移动到 canonical 路径。
+- 任何一步失败都保留旧文件并阻断空状态保存；日志不得泄露无关玩家数据。
+- 写入后按 UUID、选择、进度、claim、声望、统计、历史、通知、nonce 做字段级比较，再允许服务器继续。
+- 正式测试只在世界副本上进行；发布说明必须要求服务器管理员做离线备份，并声明降级回 1.21.x 不是无损受支持操作，除非实际证明。
+
+## 6. 七类任务的影响评估
+
+| 类型 | 风险 | 必测点 |
+| --- | --- | --- |
+| kill | 中 | 实体/tag 注册表、击杀归属、服务器事件签名、重复计数 |
+| mine | 中 | 方块/tag 匹配、正确工具/事件语义、方块状态 ID |
+| harvest | 中 | 作物成熟状态属性、重植/破坏边界、Fabric block event |
+| submit / collect / craft | 中高 | `ItemStack`/component、物品栏扫描与扣除原子性；experimental 行为不得扩大声明 |
+| fish | 中 | 统计 key、钓鱼结果和 `#minecraft:fishes` 唯一有效特殊目标；修正 editor/loader 警告不一致 |
+| trade | 中 | 数据驱动交易后统计是否仍按玩家递增，重登 baseline 和多次交易 |
+| explore | 中 | biome registry key、玩家 level/position、跨维度与服务器 tick |
+
+每类同时测试 daily 和 weekly；配置过滤无候选时不得生成损坏选择。
+
+## 7. GUI、网络与编辑器
+
+### GUI
+
+风险为高。`BountyPanelScreen` 和 `BountyEditorScreen` 不能采用“删掉 override 直到编译”的方式。先建立页面导航、点击命中、滚动、文本输入、焦点、Esc、resize 和 GUI scale 行为清单，再适配 render-state 提取。legacy 9x6 与聊天 fallback 必须保持可用，作为 custom Screen 失效时的功能保底，但不能代替修复。
+
+### 网络
+
+保持五个现有 payload ID 和字段语义；仅适配新 codec/方向注册 API。所有 claim、submit、editor save、refresh 继续在服务端线程处理并重查玩家、权限、snapshot 与当前 config。客户端能构造 payload 从来不代表获权。
+
+### 编辑器
+
+风险为高。注册表选择 UI、未来 schema 只读、直接奖励只读保留、备份/原子写入都要逐项验证。26.2 端不得先移植 Screen、后继续调用旧的不原子覆盖路径；现有 1.0.2 可恢复保存是最低基线，不可回退。
+
+## 8. 推荐实施序列
+
+1. 完成并冻结 1.21.11 Mojang-mapped 行为基线和测试夹具。
+2. 用户确认起点后创建 `mc/26.2`；只升级 Java/Gradle/Loom/metadata，保留初始失败清单。
+3. 修通非混淆构建和资源处理，重写 `verifyModJar`，此时不改任务行为。
+4. 迁移标识符/注册表/item/network/权限平台层。
+5. 迁移状态 API，但在世界副本验证路径之前禁止写入生产风格存档；完成迁移器和字段级测试。
+6. 迁移 tracker 与七类任务，先命令/聊天路径验证核心服务。
+7. 迁移 legacy menu、自定义玩家 GUI，最后迁移编辑器；每一层都调用同一 `TaskService`。
+8. dedicated server + 多客户端长时冒烟，验证保存/重启/升级/断线和多人隔离。
+9. 更新文档、测试记录、校验和；用户另行授权后才讨论发布。
+
+## 9. 发布阻断条件
+
+以下任一项未解决，都不得把 26.2 标记为 Active 或 stable：
+
+- 旧世界状态文件路径/升级行为没有真实夹具证据，或检测旧数据失败时仍可能创建空状态。
+- OP2 + creative、伪造 payload、重复领取或奖励溢出行为与 1.21.7 不等价。
+- 七类任务、daily/weekly、v3/v2/legacy 任一主路径没有实际测试。
+- custom GUI 只是能打开但输入/分页/resize 未验证，或 editor 保存回退为直接覆盖。
+- 专用服务器、匹配客户端、重启和多人隔离没有记录。
+- 构建依赖 snapshot 且没有锁定/缓存/可复现策略，或 `verifyModJar` 仍检查旧 remap 产物。
+
+## 10. 完成定义
+
+26.2 的完成不是“compileJava 成功”，而是：构建模型、权限、注册表、七类任务、三种玩家入口、编辑器、配置兼容与真实旧世界迁移全部有版本/提交/测试者/日期证据。当前准确状态是：**技术路线可行、总体高风险、必须从已验证的 1.21.11 官方映射基线开始；尚未开始移植**。
