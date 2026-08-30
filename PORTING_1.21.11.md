@@ -1,24 +1,24 @@
 # Daily Bounty 移植计划：Minecraft 1.21.11
 
-> 计划日期：2026-08-30  
-> 状态：只完成审计、官方资料研究和一次只读式编译探测；尚未创建分支、修改源码或产出可用 JAR。
+> 计划日期：2026-08-30
+> 状态：Yarn 源码迁移、自动构建、JAR 校验和专用服务器启动已完成；完整人工回归由维护者执行，Mojang mappings 尚未开始。
 
 ## 1. 结论
 
 1.21.11 适合作为新的 Current 节点，并且是进入 26.x 前最有价值的桥接版本。它是最后一个混淆发布版本，也是最后一个 Yarn/Intermediary 节点；Fabric 明确建议在进入 26.x 前改用 Mojang 官方映射。[Fabric 1.21.11 开发说明](https://www.fabricmc.net/2025/12/05/12111.html)
 
-评估难度：**中等**。现有 1.21.7 代码结构和 typed payload 已经较新，但自定义 GUI/编辑器、权限、玩家/世界访问 API 发生了实质变化。一次依赖覆盖编译出现 75 个错误，不能把它描述为仅更新 `gradle.properties`。
+评估难度：**中等**。现有 1.21.7 代码结构和 typed payload 已经较新，但自定义 GUI/编辑器、权限、玩家/世界访问 API 发生了实质变化。正式迁移分支的首次干净编译出现 75 个错误；这些错误现已用 1.21.11 的类型化 API 解决，没有通过反射、原始类型或异常吞噬绕过。
 
 ## 2. 建议基线与分支
 
-- 建议新分支：`mc/1.21.11`。
-- 建议起点：`mc/1.21.7` 的已发布 1.0.2 提交 `7d77d45`。
+- 当前本地分支：`mc/1.21.11`。
+- 实际起点：`mc/1.21.7` 的已发布 1.0.2 提交 `7d77d45f0aea5c439a1a56f06aa1f16296b822dd`。
 - 理由：该提交包含历史分页、编辑器可恢复保存、reset 语义修正、配方和元数据等 1.0.2 稳定性修复；从较早的 `main`/1.21.4 起步会重新引入已解决问题。
-- 只有用户确认该起点后才创建分支。本文不创建分支，也不 push、merge、rebase、tag 或发布。
+- 分支已按用户授权在本地创建。未 push、merge、rebase、tag 或发布。
 
 ## 3. 依赖基线
 
-以下是 2026-08-30 的候选固定值，创建分支时必须再次从官方 metadata 核验：
+以下固定值已在 2026-08-30 通过 Fabric/Mojang 官方资料复核并用于构建：
 
 | 项目 | 候选值 | 说明 |
 | --- | --- | --- |
@@ -49,14 +49,14 @@
 
 ## 5. 编译探测证据
 
-在未修改源码、未创建分支的情况下，用 Gradle 属性临时覆盖为 Minecraft 1.21.11、Yarn build 6、Fabric API 0.141.6、Loader 0.19.3，`compileJava` 进入编译后失败：
+在正式 `mc/1.21.11` 分支完成 dependency commit 后，第一次 `clean compileJava` 的结果为：
 
 - 总计 75 个 Java 错误，涉及 15 个源文件。
 - `TaskService` 约 24 个；`BountyEditorScreen` 约 12 个；`BountyCommand` 约 10 个。
 - `BountyNotificationTracker`、`BountyEditorNetworking` 各约 6 个。
 - 其余分布在 `BountyPanelScreen`、状态/GUI builder、menu、item、events、reward 等。
 - 主要模式：Screen 输入 callback 改为输入事件对象；`hasPermissionLevel`、`GameProfile.getName()`、`ServerPlayerEntity.getServer()`、`getWorld()`/客户端判断等 API 变化。
-- 该结果仅证明“当前代码不能直接编译”，不是移植失败，也不是任何功能已被验证。
+- 最终 `compileJava`、`clean build`、`verifyModJar` 均通过；`test` 为 `NO-SOURCE`，不能视为自动测试通过。
 
 ## 6. 预计代码改动
 
@@ -81,13 +81,13 @@
 
 ## 7. 实施顺序
 
-1. 用户确认 `7d77d45` 为起点后建立 `mc/1.21.11`。
-2. 只更新 MC/Yarn/API/Loader 元数据，提交可复现的初始失败清单。
-3. 按“权限与服务器访问 → tracker/service → GUI 输入 → 资源”修到 Yarn 构建通过。
-4. 运行七类任务、命令、自定义 GUI、legacy menu、编辑器和专服测试。
-5. 在相同 MC 版本迁移 Mojang 官方映射；纯改名独立提交。
-6. 再次完整构建和手工回归，确认映射转换没有改变序列化名、任务 ID 或网络 payload ID。
-7. 更新版本矩阵、changelog、测试记录；用户明确授权后才讨论标签/发布。
+1. 已从 `7d77d45` 建立本地 `mc/1.21.11`。
+2. 已独立提交 MC/Yarn/API 元数据并记录 75 个首次编译错误。
+3. 已按“服务端 → 网络 → player GUI → Editor GUI”的顺序完成 Yarn API 迁移。
+4. 已通过专用服务器启停；完整任务、命令、GUI、编辑器和多人回归由维护者执行并反馈。
+5. 等待维护者确认后，在相同 MC 版本迁移 Mojang 官方映射；纯改名独立提交。
+6. 映射迁移后重新完整构建和人工回归，确认序列化名、任务 ID、NBT 键与 payload ID 不变。
+7. 完成测试记录后再更新发布矩阵、changelog；只有用户明确授权才讨论标签/发布。
 
 ## 8. 兼容与测试门槛
 
@@ -102,4 +102,4 @@
 
 ## 9. 完成定义
 
-只有当上述门槛有提交级证据、实际测试记录和可复现 JAR 后，1.21.11 才能从 planned 变为 Current。现在的准确状态是：**建议建立，起点待确认，尚未开始移植**。
+只有当上述门槛有提交级证据、实际测试记录和可复现 JAR 后，1.21.11 才能从 planned 变为 Current。现在的准确状态是：**Yarn port 已完成编译、构建、JAR 元数据和专服启动验证；完整人工回归尚未执行，因此仍不是发布完成状态**。
