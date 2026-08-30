@@ -18,6 +18,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.command.CommandSource;
 import net.minecraft.command.argument.EntityArgumentType;
+import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
@@ -83,7 +84,8 @@ public final class BountyCommand {
                                             return 1;
                                         }))
                                 .then(argument("player", EntityArgumentType.player())
-                                        .requires(source -> source.hasPermissionLevel(2))
+                                        .requires(CommandManager.requirePermissionLevel(
+                                                CommandManager.GAMEMASTERS_CHECK))
                                         .executes(context -> {
                                             ServerPlayerEntity target =
                                                     EntityArgumentType.getPlayer(
@@ -125,8 +127,8 @@ public final class BountyCommand {
                                                     return 1;
                                                 })))
                                 .then(argument("player", EntityArgumentType.player())
-                                        .requires(source ->
-                                                source.hasPermissionLevel(2))
+                                        .requires(CommandManager.requirePermissionLevel(
+                                                CommandManager.GAMEMASTERS_CHECK))
                                         .executes(context -> {
                                             ServerPlayerEntity target =
                                                     EntityArgumentType.getPlayer(
@@ -234,10 +236,12 @@ public final class BountyCommand {
                         .then(literal("mode")
                                 .executes(context -> mode(context.getSource())))
                         .then(literal("reload")
-                                .requires(source -> source.hasPermissionLevel(2))
+                                .requires(CommandManager.requirePermissionLevel(
+                                        CommandManager.GAMEMASTERS_CHECK))
                                 .executes(context -> reload(context.getSource())))
                         .then(literal("givebook")
-                                .requires(source -> source.hasPermissionLevel(2))
+                                .requires(CommandManager.requirePermissionLevel(
+                                        CommandManager.GAMEMASTERS_CHECK))
                                 .executes(context -> withPlayer(
                                         context.getSource(), player -> {
                                             DailyBountyItems.giveManual(player);
@@ -246,7 +250,8 @@ public final class BountyCommand {
                                             return 1;
                                         })))
                         .then(literal("giveeditor")
-                                .requires(source -> source.hasPermissionLevel(2))
+                                .requires(CommandManager.requirePermissionLevel(
+                                        CommandManager.GAMEMASTERS_CHECK))
                                 .executes(context -> withPlayer(
                                         context.getSource(),
                                         BountyCommand::giveEditorSelf))
@@ -256,7 +261,8 @@ public final class BountyCommand {
                                                 EntityArgumentType.getPlayer(
                                                         context, "player")))))
                         .then(literal("reroll")
-                                .requires(source -> source.hasPermissionLevel(2))
+                                .requires(CommandManager.requirePermissionLevel(
+                                        CommandManager.GAMEMASTERS_CHECK))
                                 .then(literal("daily")
                                         .executes(context -> withPlayer(
                                                 context.getSource(), player ->
@@ -273,13 +279,15 @@ public final class BountyCommand {
                                                         TaskService.reroll(
                                                                 player, true, true)))))
                         .then(literal("reset")
-                                .requires(source -> source.hasPermissionLevel(2))
+                                .requires(CommandManager.requirePermissionLevel(
+                                        CommandManager.GAMEMASTERS_CHECK))
                                 .then(argument("player", EntityArgumentType.player())
                                         .executes(context -> reset(
                                                 context.getSource(),
                                                 EntityArgumentType.getPlayer(context, "player")))))
                         .then(literal("debug")
-                                .requires(source -> source.hasPermissionLevel(2))
+                                .requires(CommandManager.requirePermissionLevel(
+                                        CommandManager.GAMEMASTERS_CHECK))
                                 .executes(context -> debug(context.getSource())))
                 )
         );
@@ -388,7 +396,7 @@ public final class BountyCommand {
         InventoryProgressTracker.resetBaseline(target);
         state.saveNow(source.getServer());
         source.sendFeedback(() -> TextUtil.success("已重置 "
-                + target.getGameProfile().getName() + " 的全部悬赏档案。"), true);
+                + target.getGameProfile().name() + " 的全部悬赏档案。"), true);
         target.sendMessage(TextUtil.info("你的全部悬赏档案已被管理员重置。"), false);
         return 1;
     }
@@ -408,7 +416,7 @@ public final class BountyCommand {
         }
         DailyBountyItems.giveEditor(target);
         source.sendFeedback(() -> TextUtil.success("已给予 "
-                + target.getGameProfile().getName() + " 悬赏编辑器。"), true);
+                + target.getGameProfile().name() + " 悬赏编辑器。"), true);
         target.sendMessage(TextUtil.info("你获得了悬赏编辑器。"), false);
         return 1;
     }

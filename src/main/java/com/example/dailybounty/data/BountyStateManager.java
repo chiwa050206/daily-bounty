@@ -44,9 +44,9 @@ public final class BountyStateManager extends PersistentState {
     public PlayerBountyData getOrCreatePlayer(ServerPlayerEntity player, BountyConfig config) {
         PlayerBountyData data = players.computeIfAbsent(player.getUuid(), PlayerBountyData::new);
         boolean changed = data.updateLastKnownPlayerName(
-                player.getGameProfile().getName());
+                player.getGameProfile().name());
         changed |= data.refreshAndReconcile(
-                config, player.getServer().getOverworld().getTimeOfDay(),
+                config, player.getEntityWorld().getServer().getOverworld().getTimeOfDay(),
                 selectionSalt);
         if (changed) {
             markDirty();

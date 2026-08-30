@@ -23,7 +23,7 @@ public final class BountyEventHandler {
 
     public static void registerBlockEvents() {
         PlayerBlockBreakEvents.AFTER.register((world, player, position, state, blockEntity) -> {
-            if (!world.isClient && player instanceof ServerPlayerEntity serverPlayer) {
+            if (!world.isClient() && player instanceof ServerPlayerEntity serverPlayer) {
                 TaskService.onBlockMined(serverPlayer, state.getBlock());
                 TaskService.onCropHarvested(
                         serverPlayer, state, world.getBlockState(position.down()));

@@ -91,7 +91,7 @@ public final class BountyNotificationTracker {
 
     private static void sendLoginSummary(ServerPlayerEntity player) {
         BountyConfig config = DailyBountyMod.getConfig();
-        BountyStateManager state = BountyStateManager.get(player.getServer());
+        BountyStateManager state = BountyStateManager.get(player.getEntityWorld().getServer());
         PlayerBountyData data = state.getOrCreatePlayer(player, config);
         if (!data.isBountyNotifyEnabled()) {
             return;
@@ -113,7 +113,7 @@ public final class BountyNotificationTracker {
                     "输入 /bounty board 查看悬赏，或 /bounty claimall "
                             + "领取全部奖励。"), false);
             data.markClaimableReminder(System.currentTimeMillis());
-            state.saveNow(player.getServer());
+            state.saveNow(player.getEntityWorld().getServer());
         } else {
             player.sendMessage(TextUtil.info(
                     "输入 /bounty board 查看当前悬赏。"), false);
@@ -122,7 +122,7 @@ public final class BountyNotificationTracker {
 
     private static void processPeriodicReminder(ServerPlayerEntity player) {
         BountyConfig config = DailyBountyMod.getConfig();
-        BountyStateManager state = BountyStateManager.get(player.getServer());
+        BountyStateManager state = BountyStateManager.get(player.getEntityWorld().getServer());
         PlayerBountyData data = state.getOrCreatePlayer(player, config);
 
         String notifiedDaily = data.getLastNotifiedDailyCycleKey();
@@ -141,11 +141,11 @@ public final class BountyNotificationTracker {
                         period + "悬赏已刷新。输入 /bounty board 查看。"), false);
                 data.markClaimableReminder(System.currentTimeMillis());
             }
-            state.saveNow(player.getServer());
+            state.saveNow(player.getEntityWorld().getServer());
             return;
         }
         if (cycleKeysChanged) {
-            state.saveNow(player.getServer());
+            state.saveNow(player.getEntityWorld().getServer());
         }
         if (!data.isBountyNotifyEnabled()) {
             return;
@@ -166,6 +166,6 @@ public final class BountyNotificationTracker {
 
         player.sendMessage(TextUtil.claimableReminder(claimable), false);
         data.markClaimableReminder(now);
-        state.saveNow(player.getServer());
+        state.saveNow(player.getEntityWorld().getServer());
     }
 }

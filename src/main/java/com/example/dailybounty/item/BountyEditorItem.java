@@ -1,6 +1,7 @@
 package com.example.dailybounty.item;
 
 import com.example.dailybounty.network.BountyEditorNetworking;
+import net.minecraft.command.DefaultPermissions;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.player.PlayerEntity;
@@ -47,7 +48,7 @@ public final class BountyEditorItem extends Item {
     @Override
     public ActionResult use(
             World world, PlayerEntity user, Hand hand) {
-        if (!world.isClient && user instanceof ServerPlayerEntity player) {
+        if (!world.isClient() && user instanceof ServerPlayerEntity player) {
             BountyEditorNetworking.open(player);
         }
         return ActionResult.SUCCESS;
@@ -69,6 +70,7 @@ public final class BountyEditorItem extends Item {
     }
 
     private static boolean canHoldEditor(ServerPlayerEntity player) {
-        return player.isCreative() && player.hasPermissionLevel(2);
+        return player.isCreative()
+                && player.getPermissions().hasPermission(DefaultPermissions.GAMEMASTERS);
     }
 }

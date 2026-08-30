@@ -211,19 +211,19 @@ public final class TaskService {
 
     public static boolean claim(ServerPlayerEntity player, String taskId) {
         BountyConfig config = DailyBountyMod.getConfig();
-        BountyStateManager state = BountyStateManager.get(player.getServer());
+        BountyStateManager state = BountyStateManager.get(player.getEntityWorld().getServer());
         PlayerBountyData data = state.getOrCreatePlayer(player, config);
         ClaimOutcome outcome = claimInternal(
                 player, taskId, config, data, true, "claim");
         if (outcome.success()) {
-            state.saveNow(player.getServer());
+            state.saveNow(player.getEntityWorld().getServer());
         }
         return outcome.success();
     }
 
     public static int claimAll(ServerPlayerEntity player) {
         BountyConfig config = DailyBountyMod.getConfig();
-        BountyStateManager state = BountyStateManager.get(player.getServer());
+        BountyStateManager state = BountyStateManager.get(player.getEntityWorld().getServer());
         PlayerBountyData data = state.getOrCreatePlayer(player, config);
         List<String> claimableIds = currentTasks(config, data).stream()
                 .filter(task -> {
@@ -260,7 +260,7 @@ public final class TaskService {
             player.sendMessage(TextUtil.info("目前没有可领取的任务奖励。"), false);
             return 0;
         }
-        state.saveNow(player.getServer());
+        state.saveNow(player.getEntityWorld().getServer());
         player.sendMessage(TextUtil.success(
                 "本次领取了 " + claimed + " 个任务。"), false);
         player.sendMessage(TextUtil.success(
@@ -274,12 +274,12 @@ public final class TaskService {
     public static void showStats(
             ServerPlayerEntity viewer, ServerPlayerEntity target) {
         BountyConfig config = DailyBountyMod.getConfig();
-        PlayerBountyData data = BountyStateManager.get(viewer.getServer())
+        PlayerBountyData data = BountyStateManager.get(viewer.getEntityWorld().getServer())
                 .getOrCreatePlayer(target, config);
         ReputationService.RankInfo rank =
                 ReputationService.rankFor(data.getReputationTotal());
         String heading = viewer == target
-                ? "悬赏统计：" : "悬赏统计：" + target.getGameProfile().getName();
+                ? "悬赏统计：" : "悬赏统计：" + target.getGameProfile().name();
 
         viewer.sendMessage(TextUtil.info(heading), false);
         viewer.sendMessage(detailLine(
@@ -317,7 +317,7 @@ public final class TaskService {
                         currentWeeklyTasks(config, data), data)), false);
         String historyCommand = viewer == target
                 ? "/bounty history"
-                : "/bounty history " + target.getGameProfile().getName();
+                : "/bounty history " + target.getGameProfile().name();
         viewer.sendMessage(detailLine(
                 "最近记录：输入 " + historyCommand + " 查看最近领取记录"), false);
         viewer.sendMessage(detailLine(
@@ -348,7 +348,7 @@ public final class TaskService {
 
     public static void showTop(ServerPlayerEntity viewer) {
         BountyConfig config = DailyBountyMod.getConfig();
-        BountyStateManager state = BountyStateManager.get(viewer.getServer());
+        BountyStateManager state = BountyStateManager.get(viewer.getEntityWorld().getServer());
         state.getOrCreatePlayer(viewer, config);
         List<PlayerBountyData> ranking = state.getPlayers().stream()
                 .sorted(Comparator
@@ -392,7 +392,7 @@ public final class TaskService {
 
     public static int setNotifyEnabled(
             ServerPlayerEntity player, boolean enabled) {
-        BountyStateManager state = BountyStateManager.get(player.getServer());
+        BountyStateManager state = BountyStateManager.get(player.getEntityWorld().getServer());
         PlayerBountyData data =
                 state.getOrCreatePlayer(player, DailyBountyMod.getConfig());
         boolean changed = data.setBountyNotifyEnabled(enabled);
@@ -401,7 +401,7 @@ public final class TaskService {
             data.synchronizeNotifiedCycleKeys();
         }
         if (changed || enabled) {
-            state.saveNow(player.getServer());
+            state.saveNow(player.getEntityWorld().getServer());
         }
         player.sendMessage(TextUtil.success(
                 enabled ? "悬赏提醒已开启。" : "悬赏提醒已关闭。"), false);
@@ -426,7 +426,7 @@ public final class TaskService {
 
     public static void showHistory(
             ServerPlayerEntity viewer, ServerPlayerEntity target, int requestedPage) {
-        PlayerBountyData data = BountyStateManager.get(viewer.getServer())
+        PlayerBountyData data = BountyStateManager.get(viewer.getEntityWorld().getServer())
                 .getOrCreatePlayer(target, DailyBountyMod.getConfig());
         List<ClaimHistoryEntry> history = data.getClaimHistory();
         if (history.isEmpty()) {
@@ -444,7 +444,7 @@ public final class TaskService {
         }
 
         String owner = viewer == target
-                ? "" : target.getGameProfile().getName() + " 的";
+                ? "" : target.getGameProfile().name() + " 的";
         viewer.sendMessage(TextUtil.info(
                 owner + "最近领取记录 " + requestedPage + "/" + totalPages), false);
         int start = (requestedPage - 1) * HISTORY_PAGE_SIZE;
@@ -466,7 +466,7 @@ public final class TaskService {
         if (requestedPage < totalPages) {
             String command = viewer == target
                     ? "/bounty history " + (requestedPage + 1)
-                    : "/bounty history " + target.getGameProfile().getName()
+                    : "/bounty history " + target.getGameProfile().name()
                             + " " + (requestedPage + 1);
             viewer.sendMessage(detailLine(
                     "下一页：" + command), false);
@@ -476,7 +476,7 @@ public final class TaskService {
     public static boolean submit(
             ServerPlayerEntity player, String taskId, Integer requestedAmount) {
         BountyConfig config = DailyBountyMod.getConfig();
-        BountyStateManager state = BountyStateManager.get(player.getServer());
+        BountyStateManager state = BountyStateManager.get(player.getEntityWorld().getServer());
         PlayerBountyData data = state.getOrCreatePlayer(player, config);
         TaskDefinition task = findById(currentTasks(config, data), taskId);
         if (task == null) {
@@ -534,14 +534,14 @@ public final class TaskService {
         } catch (RuntimeException exception) {
             DailyBountyMod.LOGGER.error(
                     "Could not remove submitted item {} from player {}",
-                    task.target, player.getGameProfile().getName(), exception);
+                    task.target, player.getGameProfile().name(), exception);
             player.sendMessage(TextUtil.error("扣除物品失败，任务进度未增加。"), false);
             return false;
         }
         if (removed != toSubmit) {
             DailyBountyMod.LOGGER.error(
                     "Expected to remove {} of {}, but removed {} for player {}",
-                    toSubmit, task.target, removed, player.getGameProfile().getName());
+                    toSubmit, task.target, removed, player.getGameProfile().name());
             player.sendMessage(TextUtil.error("扣除物品失败，任务进度未增加。"), false);
             return false;
         }
@@ -551,7 +551,7 @@ public final class TaskService {
             progress.setLastNotifiedMilestone(100);
             data.markClaimableReminder(System.currentTimeMillis());
         }
-        state.saveNow(player.getServer());
+        state.saveNow(player.getEntityWorld().getServer());
         player.sendMessage(TextUtil.success(
                 "已上交 " + task.target + " x" + removed + "，「" + task.title
                         + "」进度：" + progress.getProgress() + "/" + task.amount + "。"), false);
@@ -563,7 +563,7 @@ public final class TaskService {
 
     public static int submitAll(ServerPlayerEntity player) {
         BountyConfig config = DailyBountyMod.getConfig();
-        BountyStateManager state = BountyStateManager.get(player.getServer());
+        BountyStateManager state = BountyStateManager.get(player.getEntityWorld().getServer());
         PlayerBountyData data = state.getOrCreatePlayer(player, config);
         List<TaskDefinition> submitTasks = currentTasks(config, data).stream()
                 .filter(task -> task.type == TaskType.SUBMIT_ITEM)
@@ -613,7 +613,7 @@ public final class TaskService {
                     DailyBountyMod.LOGGER.error(
                             "Could not submit {} for task {} and player {}",
                             task.target, task.id,
-                            player.getGameProfile().getName(), exception);
+                            player.getGameProfile().name(), exception);
                     missingTasks.add(task.title + "（扣除失败）");
                     continue;
                 }
@@ -631,7 +631,7 @@ public final class TaskService {
             return 0;
         }
         if (affectedTasks > 0) {
-            state.saveNow(player.getServer());
+            state.saveNow(player.getEntityWorld().getServer());
         }
 
         player.sendMessage(TextUtil.info(
@@ -659,11 +659,11 @@ public final class TaskService {
             return 1;
         }
 
-        BountyStateManager state = BountyStateManager.get(player.getServer());
+        BountyStateManager state = BountyStateManager.get(player.getEntityWorld().getServer());
         state.rerollPlayer(player, config, rerollDaily, rerollWeekly);
         FishingProgressTracker.resetBaseline(player);
         TradeProgressTracker.resetBaseline(player);
-        state.saveNow(player.getServer());
+        state.saveNow(player.getEntityWorld().getServer());
 
         String period = rerollDaily && rerollWeekly
                 ? "每日和每周" : rerollDaily ? "每日" : "每周";
@@ -834,7 +834,7 @@ public final class TaskService {
             Predicate<TaskDefinition> targetMatcher,
             int amount) {
         BountyConfig config = DailyBountyMod.getConfig();
-        BountyStateManager state = BountyStateManager.get(player.getServer());
+        BountyStateManager state = BountyStateManager.get(player.getEntityWorld().getServer());
         PlayerBountyData data = state.getOrCreatePlayer(player, config);
         boolean changed = false;
 
@@ -864,7 +864,7 @@ public final class TaskService {
 
     private static PlayerBountyData playerData(
             ServerPlayerEntity player, BountyConfig config) {
-        return BountyStateManager.get(player.getServer())
+        return BountyStateManager.get(player.getEntityWorld().getServer())
                 .getOrCreatePlayer(player, config);
     }
 

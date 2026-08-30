@@ -26,7 +26,7 @@ public final class BountyManualItem extends Item {
     @Override
     public ActionResult use(
             World world, PlayerEntity user, Hand hand) {
-        if (!world.isClient && user instanceof ServerPlayerEntity player) {
+        if (!world.isClient() && user instanceof ServerPlayerEntity player) {
             BountyGuiService.open(player);
         }
         return ActionResult.SUCCESS;

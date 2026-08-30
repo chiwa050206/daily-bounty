@@ -62,7 +62,7 @@ public final class RewardService {
             }
         }
         DailyBountyMod.LOGGER.info("Granted bounty rewards to {}: {}",
-                player.getGameProfile().getName(), String.join(", ", descriptions));
+                player.getGameProfile().name(), String.join(", ", descriptions));
         return descriptions;
     }
 }
