@@ -1,5 +1,5 @@
 plugins {
-    id "net.fabricmc.fabric-loom-remap" version "${loom_version}"
+    id "net.fabricmc.fabric-loom" version "${loom_version}"
     id "maven-publish"
 }
 
@@ -16,9 +16,8 @@ repositories {
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    mappings loom.officialMojangMappings()
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
 processResources {
@@ -30,14 +29,14 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
-    options.release = 21
+    options.release = 25
     options.compilerArgs.add("-Xlint:deprecation")
 }
 
 java {
     withSourcesJar()
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
 }
 
 def licenseArchiveName = archives_base_name
@@ -53,14 +52,14 @@ def releaseJar = layout.buildDirectory.file(
 )
 def expectedModVersion = mod_version
 
-tasks.named("remapJar") {
+tasks.named("jar") {
     archiveFileName = "${archives_base_name}-${mod_version}-fabric-mc${minecraft_version}.jar"
 }
 
 tasks.register("verifyModJar") {
     group = "verification"
     description = "Verifies the contents and version of the release mod JAR."
-    dependsOn tasks.named("remapJar")
+    dependsOn tasks.named("jar")
     inputs.file(releaseJar)
 
     doLast {
