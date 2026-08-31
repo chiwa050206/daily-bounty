@@ -2,6 +2,21 @@
 
 Daily Bounty 的重要版本变化记录在此文件中。
 
+## [1.0.2-mc26.2] - 2026-08-31 (Migration Candidate)
+
+### Ported
+
+- 从已验收的 Minecraft 1.21.11 Mojang mappings 提交 `707452a` 迁移到 Minecraft 26.2、Java 25 和非 remap Loom 构建。
+- 适配 26.2 的 render-state GUI、payload 方向、creative tab、container input、注册表、世界时钟和 SavedData API，未改变任务、奖励、选择或网络业务语义。
+- 旧 `world/data/daily_bounty.dat` 会在验证后安全复制到 26.2 overworld namespaced SavedData 目录；失败会阻断空状态创建。
+
+### Validation
+
+- 本地 `compileJava`、`gametestClasses`、clean build、`verifyModJar`、JAR metadata、全新 dedicated server 均通过。
+- 1.21.11 世界副本完成 26.2 world upgrade、1 名历史玩家数据加载、正常停服和 restart 保持验证。
+- Cloud Client Smoke：`PENDING PUSH AUTHORIZATION`。
+- 客户端人工验收：`PENDING MAINTAINER VALIDATION`。本条目不表示 26.2 已 Active/Stable 或已发布。
+
 ## [1.0.2] - 2026-08-29
 
 ### Fixed

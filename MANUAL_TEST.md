@@ -885,3 +885,21 @@ run/config/daily_bounty/tasks.json
 - `/bounty board` 的分区、状态、汇总和点击命令正确。
 - info、列表状态、progress 汇总和 claimall 汇总均正确。
 - 欢迎提示每名玩家在每个世界只显示一次。
+
+## Minecraft 26.2 本地迁移记录（2026-08-31）
+
+测试者：Codex 自动化/静态/专服检查；基线 `707452a0b6747c206ce85b07b04846137fec0cd9`；分支 `mc/26.2`。
+
+- [x] Java 25 `compileJava`、`gametestClasses`、clean build 与 `verifyModJar` 通过。
+- [x] JAR metadata 为 Mod 1.0.2、Minecraft `>=26.2 <26.3`、Java `>=25`、Loader `>=0.19.3`，主类存在且只有一个 ordinary JAR。
+- [x] 全新隔离 dedicated server 创建 schema v3 配置，报告 45 daily / 21 weekly candidates，完成启动和 clean shutdown。
+- [x] 未启动原世界；复制 canonical 1.21.11 `run/world` 后，26.2 world upgrader 在隔离副本完成结构升级。
+- [x] legacy `world/data/daily_bounty.dat` 与迁移到 overworld namespaced 目录的文件 SHA-256 相同，`/bounty debug` 读取 1 名历史玩家。
+- [x] 正常停服并重启同一副本后仍读取 1 名玩家，没有重复迁移。
+- [x] 历史 Client GameTest workflow 已移植到 Java 25/26.2，且 `gametestClasses` 通过。
+- [ ] Cloud Client Smoke：`PENDING PUSH AUTHORIZATION`；未执行 Actions run，不能记 PASS。
+- [ ] Client Manual Validation：`PENDING MAINTAINER VALIDATION`。
+- [ ] 七种任务、custom GUI、legacy menu、chat fallback、Manual、Editor、v3/v2/legacy 仍需维护者在 26.2 客户端按本文完整矩阵验收。
+- [ ] 双客户端同时在线、目标管理员操作和多人持久化/隔离矩阵仍未完成。
+
+本记录只证明 26.2 local migration candidate 的已完成门槛，不继承 1.21.11 的人工 PASS 状态，也不构成公开发布授权。

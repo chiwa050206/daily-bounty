@@ -1,8 +1,8 @@
 # Daily Bounty Project Status
 
-> 调查日期：2026-08-28；Release Candidate 与 1.0.2 发布准备更新：2026-08-29（Asia/Hong_Kong）
+> 调查日期：2026-08-28；1.0.2 发布准备更新：2026-08-29；26.2 本地迁移候选更新：2026-08-31（Asia/Hong_Kong）
 > 调查原则：当前工作区源码优先，其次为相邻 Git 克隆、构建配置、测试记录和外部发布页。  
-> 本文是状态快照，不代表本轮修复了任何已发现问题。
+> 本文包含历史状态与后续增量证据。Minecraft 26.2 当前仅为 Migration Candidate，客户端人工验收仍为 `PENDING MAINTAINER VALIDATION`，不得视为 Active/Stable 或公开发布。
 
 ## 1. Project Overview
 
@@ -10,24 +10,25 @@ Daily Bounty / 每日悬赏（Mod ID `daily_bounty`）是一个 Fabric 客户端
 
 当前代码不是原型壳：配置加载、抽取、事件推进、完成、领取、奖励、历史和世界保存均存在完整服务端调用链。核心功能已经公开发布为 1.0.1；2026-08-29 的 1.21.7 RC 验收补齐了七种稳定任务、完整客户端功能、v3/v2/legacy 与单玩家 dedicated server 证据，仍缺双客户端同时在线的数据隔离/管理员操作及正式多人性能证据。
 
-本次调查未修改业务代码，只新增 `PROJECT_STATUS.md` 和 `AGENTS.md`。
+2026-08-31 已在 canonical Git 仓库从 `707452a` 创建本地 `mc/26.2`，完成 Java 25/non-remap 构建迁移、平台 API 迁移、全新专服和 1.21.11 世界副本的 SavedData 迁移/重启验证。Cloud Client Smoke workflow 已准备但未 push，维护者客户端人工验收未执行。
 
 ## 2. Current Version
 
-- 当前发布准备版本：`1.0.2`（`gradle.properties`），目标 Minecraft 1.21.7；尚未 tag 或公开发布。
+- 当前分支版本：`1.0.2`（`gradle.properties`），目标 Minecraft 26.2；它是本地迁移候选，不是公开发布或稳定支持声明。
 - 发布准备使用 canonical Git 克隆 `E:\minecraft mod\daily-bounty` 的 `mc/1.21.7`，没有从无 Git 的 1.21.4 导出副本构建发布物。
 - 该导出副本仍仅作为历史考古样本：缺少 canonical CI 文件，且 `verifyModJar` 弱于 canonical branch。
 - `main` 与 `mc/1.21.4` 同指 `8d59f52`；因此 `main` 仍代表 Minecraft 1.21.4，而不是最新迁移分支。
-- 最高源码/已验证迁移版本：Minecraft 1.21.7。
+- 最高已完成本地构建/专服/旧世界迁移的版本：Minecraft 26.2；最高完成维护者客户端人工验收的兼容基线仍是 1.21.11。
 - 最高正式 GitHub Release / CurseForge 主文件版本：Minecraft 1.21.4。
 - MC 百科主页面仍只列 Minecraft 1.21.1。
 
 ## 3. Supported Minecraft Versions
 
-所有分支均使用 Java 21 目标、Fabric Loader `0.19.3`、Fabric Loom `1.17.13`、Gradle Wrapper `9.5.1`。历史分支仍保留 1.0.1；当前 `mc/1.21.7` 已进入 1.0.2 发布准备。
+1.21.x 分支使用 Java 21；26.2 使用 Java 25、非 remap Loom 构建。Fabric Loader 为 `0.19.3`、Fabric Loom 为 `1.17.13`、Gradle Wrapper 为 `9.5.1`。
 
 | MC Version | Branch | Fabric API | Yarn | Build Status | Release Status |
 | --- | --- | --- | --- | --- | --- |
+| 26.2 | 本地 `mc/26.2` | `0.158.0+26.2` | 无（非混淆） | clean build/verify、全新专服、1.21.11 世界副本迁移与 restart 通过；Cloud Smoke 等待 push | Migration Candidate；`PENDING MAINTAINER VALIDATION`，未发布 |
 | 1.21.1 | `mc/1.21.1` (`6811c3e`) | `0.116.13+1.21.1` | `1.21.1+build.3` | GitHub Actions success；本地发布 JAR 元数据/主类已核验；本轮未重跑编译 | GitHub Release 1.0.1；CurseForge 仍展示 1.0.0 文件 |
 | 1.21.4 | `main`, `mc/1.21.4` (`8d59f52`) | `0.119.4+1.21.4` | `1.21.4+build.8` | 本轮 `build` success、`verifyModJar` success；GitHub Actions success | 正式 GitHub Release 与 CurseForge 主文件 |
 | 1.21.5 | `mc/1.21.5` (`e2c1362`) | `0.128.2+1.21.5` | `1.21.5+build.1` | GitHub Actions success；本地存在可读 1.0.1 JAR | 迁移分支/本地产物，未进入 v1.0.1 Release |
@@ -70,7 +71,7 @@ com.example.dailybounty
 6. `TaskService.advance` 只遍历该玩家当前已选任务，匹配 type/target，并更新 `TaskProgress`；达到 amount 后标为 completed，仍不自动发奖。
 7. 玩家通过命令、GUI 或 fallback 请求 claim/submit；服务端重新查当前任务和进度，不信任客户端展示状态。
 8. `RewardService` 先验证奖励，再给予 item/XP；随后 `TaskProgress` 标 claimed，`ReputationService` 计算声望，玩家统计与 `ClaimHistoryEntry` 更新。
-9. 领取与物品上交调用 `saveNow` 立即保存；普通行为至少 `markDirty`，随世界保存写入 `world/data/daily_bounty.dat`。
+9. 领取与物品上交调用 `saveNow` 立即保存；普通行为至少 `markDirty`。1.21.x 写入 `world/data/daily_bounty.dat`；26.2 写入 overworld 维度的 namespaced SavedData 目录，并兼容迁移旧文件。
 
 ## 5. Implemented Features
 
@@ -182,7 +183,7 @@ com.example.dailybounty
 
 ## 10. Persistent Player Data
 
-保存位置：主世界 `world/data/daily_bounty.dat`（开发环境为 `run/world/data/daily_bounty.dat`）。
+保存位置：1.21.x 为主世界 `world/data/daily_bounty.dat`；26.2 为 `world/dimensions/minecraft/overworld/data/daily_bounty/daily_bounty.dat`。26.2 首次加载会验证并保留旧文件，再安全复制到新位置。
 
 世界级数据：
 
@@ -531,7 +532,9 @@ Reset 字段规则（2026-08-29，canonical `mc/1.21.7`）：
 
 ## 22. Release State
 
-**1.0.2 release candidate prepared / Stable candidate；Minecraft 1.21.7，发布准备检查通过，尚未公开发布。**
+历史发布状态：**1.0.2 release candidate prepared / Stable candidate；Minecraft 1.21.7，发布准备检查通过，尚未公开发布。**
+
+当前 `mc/26.2` 状态：**local migration candidate**。本地构建、JAR、全新专服和 1.21.11 世界副本迁移/restart 已通过；Cloud Client Smoke 为 `PENDING PUSH AUTHORIZATION`，客户端人工验收为 `PENDING MAINTAINER VALIDATION`。因此 26.2 尚不是 Active/Stable，也未获发布授权。
 
 理由：
 

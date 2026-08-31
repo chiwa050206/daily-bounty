@@ -1,7 +1,64 @@
 # Daily Bounty 移植计划：Minecraft 26.2
 
-> 计划日期：2026-08-30
-> 状态：官方资料和 26.2 class/JAR 接口审计完成；尚未创建分支、修改源码、升级世界或产出可用 JAR。
+> 计划日期：2026-08-30；实际迁移记录：2026-08-31
+> 状态：`mc/26.2` 本地迁移候选已实现并通过构建、JAR、全新专服及旧世界副本验证；Cloud Client Smoke 尚未 push，客户端人工验收仍为 `PENDING MAINTAINER VALIDATION`。26.2 不是 Active/Stable。
+
+## 0. 2026-08-31 实际迁移结果
+
+### 实际基线与依赖
+
+- 基线：经完整人工验收的 `mc/1.21.11` Mojang mappings 提交 `707452a0b6747c206ce85b07b04846137fec0cd9`。
+- 分支：本地 `mc/26.2`；没有 merge、rebase、tag 或 push。
+- Minecraft `26.2`，Java `25.0.3`，Gradle Wrapper `9.5.1`。
+- Fabric Loader `0.19.3`，Fabric API `0.158.0+26.2`，Fabric Loom `1.17.13`。
+- 构建改用 `net.fabricmc.fabric-loom`、普通 `implementation` 和普通 `jar`；移除 Yarn mappings 与 remap JAR 依赖。
+- Mod 版本保持 `1.0.2`；JAR 的 Minecraft 范围为 `>=26.2 <26.3`，Java 为 `>=25`。
+
+### 实际首轮编译错误
+
+首次 `compileJava` 得到 214 个错误、2 个 warning。错误集中在：
+
+- `GuiGraphics`/`Screen.render` 改为 `GuiGraphicsExtractor`/`extractRenderState`，EditBox 改为提取 widget render state。
+- `Minecraft.setScreen`/`screen` 移到 `minecraft.gui`。
+- payload 方向注册改为 `clientboundPlay`/`serverboundPlay`。
+- `displayClientMessage` 改为等价的 `sendSystemMessage`。
+- `SavedDataType` 使用 `Identifier`，主世界时间改由 `ServerClockManager` 与 `WorldClocks.OVERWORLD` 读取。
+- creative tab、container input、颜色物品集合、玩家实体常量和 Item 显示名 API 变化。
+
+完成迁移后 `compileJava` PASS；仍有两条 Minecraft 26.2 对既有 tooltip override 的 deprecation warning，没有改变 tooltip 行为。
+
+### 实际源码触点与保持不变的边界
+
+- 构建/元数据：`build.gradle`、`gradle.properties`、`fabric.mod.json`、GitHub Actions Java 版本。
+- 服务端平台层：命令消息、网络方向、creative tab、legacy menu input、注册表显示项和世界时钟。
+- 客户端平台层：两个 Screen 的 render-state 提取、文字与 EditBox 提取、`minecraft.gui` screen 访问。
+- 持久化平台层：namespaced `SavedDataType`、26.2 overworld 维度目录和 legacy 文件迁移。
+- 未修改 schema v3/v2/legacy 业务格式、任务 ID、奖励解析顺序、选择 seed/nonce、reload/reroll/reset 语义、payload ID/字段或服务端权威检查。
+
+### 实际 SavedData 与旧世界升级行为
+
+- 1.21.11 legacy 文件：`world/data/daily_bounty.dat`。
+- 26.2 实际 overworld SavedData：`world/dimensions/minecraft/overworld/data/daily_bounty/daily_bounty.dat`。
+- 迁移器只在 canonical 文件不存在且 legacy 文件存在时运行；先用 NBT parser 和现有业务 decoder 验证，再复制到同目录临时文件并原子移动。失败会抛出异常，保留旧文件并阻止静默创建空状态。
+- 第一次隔离实验揭示把文件复制到顶层 `world/data/daily_bounty/` 会导致 0 名玩家；该结果判为 P0 失败，没有接受为通过。
+- 修正为 Mojang `DimensionType.getStorageFolder(Level.OVERWORLD, worldRoot)` 后，从未启动过 26.x 的 1.21.11 世界副本升级成功。迁移前后文件 SHA-256 均为 `8C075AF7473A765E7AC72E34A4C7904935B72ECF581FD924B43C19CBFE4C04A6`，`/bounty debug` 读到 1 名历史玩家。
+- 正常停服并第二次启动同一副本后仍读到 1 名玩家，且没有重复执行迁移。原世界没有被启动或修改。
+
+### 实际构建与运行结果
+
+| Gate | 结果 |
+| --- | --- |
+| `compileJava` | PASS |
+| `gametestClasses` | PASS |
+| `clean build` | PASS；`test NO-SOURCE` |
+| `verifyModJar` | PASS；恰好一个 ordinary JAR |
+| JAR metadata/main class | PASS |
+| 全新 26.2 dedicated server | PASS；45 daily / 21 weekly candidates，正常停止 |
+| 1.21.11 世界副本 upgrade/load/restart | PASS |
+| Cloud Client Smoke | `PENDING PUSH AUTHORIZATION` |
+| Client manual validation | `PENDING MAINTAINER VALIDATION` |
+
+已从历史中复用 Client GameTest workflow，并移植到 Java 25/26.2；本地只执行了 `gametestClasses`，没有执行 `runClient` 或 `runClientGameTest`。
 
 ## 1. 结论
 
@@ -137,4 +194,4 @@ Fabric API 的官方重命名清单见 [26.1 Fabric API 移植指南](https://gi
 
 ## 10. 完成定义
 
-26.2 的完成不是“compileJava 成功”，而是：构建模型、权限、注册表、七类任务、三种玩家入口、编辑器、配置兼容与真实旧世界迁移全部有版本/提交/测试者/日期证据。当前准确状态是：**技术路线可行、总体高风险、必须从已验证的 1.21.11 官方映射基线开始；尚未开始移植**。
+26.2 的完成不是“compileJava 成功”，而是：构建模型、权限、注册表、七类任务、三种玩家入口、编辑器、配置兼容与真实旧世界迁移全部有版本/提交/测试者/日期证据。当前准确状态是：**本地迁移、构建、专服和旧世界持久化门槛已实现；Cloud Smoke 与维护者完整客户端矩阵尚未完成，因此只称 local migration candidate**。
