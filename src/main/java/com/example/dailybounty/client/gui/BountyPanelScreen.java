@@ -4,7 +4,7 @@ import com.example.dailybounty.DailyBountyMod;
 import com.example.dailybounty.gui.BountyGuiSnapshot;
 import com.example.dailybounty.network.BountyGuiNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -135,7 +135,7 @@ public final class BountyPanelScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
         context.fill(0, 0, this.width, this.height, 0xA0000000);
         clickAreas.clear();
 
@@ -219,7 +219,7 @@ public final class BountyPanelScreen extends Screen {
         return true;
     }
 
-    private void drawPanel(GuiGraphics context, int x, int y) {
+    private void drawPanel(GuiGraphicsExtractor context, int x, int y) {
         int panelWidth = panelWidth();
         int panelHeight = panelHeight();
         // Draw the panel in unscaled pieces. Stretching the 256x256 source to
@@ -255,7 +255,7 @@ public final class BountyPanelScreen extends Screen {
                 x + NAV_WIDTH + 8, y + panelHeight - 14, 0x884B2E15);
     }
 
-    private void drawHeader(GuiGraphics context, int x, int y) {
+    private void drawHeader(GuiGraphicsExtractor context, int x, int y) {
         int panelWidth = panelWidth();
         drawText(context, "每日悬赏 / Daily Bounty", x + 18, y + 12, GOLD);
         String rank = snapshot.rankTitle() + "  声望 " + snapshot.reputationTotal();
@@ -263,12 +263,12 @@ public final class BountyPanelScreen extends Screen {
         smallButton(context, x + panelWidth - 28, y + 8, 18, 18,
                 "×", RED, "关闭", () -> {
                     if (minecraft != null) {
-                        minecraft.setScreen(null);
+                        minecraft.gui.setScreen(null);
                     }
                 });
     }
 
-    private void drawNav(GuiGraphics context, int x, int y) {
+    private void drawNav(GuiGraphicsExtractor context, int x, int y) {
         int navX = x + 13;
         int navY = y + HEADER_HEIGHT + 9;
         int navWidth = 68;
@@ -299,7 +299,7 @@ public final class BountyPanelScreen extends Screen {
         }
     }
 
-    private void drawOverview(GuiGraphics context, int x, int y, int width) {
+    private void drawOverview(GuiGraphicsExtractor context, int x, int y, int width) {
         drawSectionTitle(context, "总览", x, y);
         int gap = 8;
         int cardWidth = (width - gap * 2) / 3;
@@ -334,7 +334,7 @@ public final class BountyPanelScreen extends Screen {
         }
     }
 
-    private void drawNextStep(GuiGraphics context, int x, int y, int width) {
+    private void drawNextStep(GuiGraphicsExtractor context, int x, int y, int width) {
         context.fill(x, y, x + width, y + 54, 0x70432B18);
         context.fill(x, y, x + 3, y + 54,
                 snapshot.claimable() > 0 ? GREEN : GOLD);
@@ -381,7 +381,7 @@ public final class BountyPanelScreen extends Screen {
     }
 
     private void drawTaskList(
-            GuiGraphics context,
+            GuiGraphicsExtractor context,
             int x,
             int y,
             int width,
@@ -398,7 +398,7 @@ public final class BountyPanelScreen extends Screen {
     }
 
     private void drawTaskCard(
-            GuiGraphics context,
+            GuiGraphicsExtractor context,
             int x,
             int y,
             int width,
@@ -453,7 +453,7 @@ public final class BountyPanelScreen extends Screen {
         }
     }
 
-    private void drawDetail(GuiGraphics context, int x, int y, int width) {
+    private void drawDetail(GuiGraphicsExtractor context, int x, int y, int width) {
         if (detailTask == null) {
             drawEmpty(context, x, y + 36, "该任务已经变化，请返回任务列表刷新。");
             return;
@@ -508,7 +508,7 @@ public final class BountyPanelScreen extends Screen {
     }
 
     private void drawClaimable(
-            GuiGraphics context, int x, int y, int width, int contentHeight) {
+            GuiGraphicsExtractor context, int x, int y, int width, int contentHeight) {
         drawSectionTitle(context, "可领取奖励", x, y);
         List<BountyGuiSnapshot.TaskEntry> tasks = allTasks().stream()
                 .filter(BountyGuiSnapshot.TaskEntry::claimable)
@@ -523,7 +523,7 @@ public final class BountyPanelScreen extends Screen {
     }
 
     private void drawTodo(
-            GuiGraphics context, int x, int y, int width, int contentHeight) {
+            GuiGraphicsExtractor context, int x, int y, int width, int contentHeight) {
         drawSectionTitle(context, "未完成任务", x, y);
         List<BountyGuiSnapshot.TaskEntry> tasks = allTasks().stream()
                 .filter(BountyGuiSnapshot.TaskEntry::unfinished)
@@ -537,7 +537,7 @@ public final class BountyPanelScreen extends Screen {
                 tasks, Page.TODO, TaskCardMode.TODO);
     }
 
-    private void drawStats(GuiGraphics context, int x, int y, int width) {
+    private void drawStats(GuiGraphicsExtractor context, int x, int y, int width) {
         drawSectionTitle(context, "统计", x, y);
         int gap = 8;
         int cardWidth = (width - gap * 2) / 3;
@@ -570,7 +570,7 @@ public final class BountyPanelScreen extends Screen {
                 x + 8, y + 164, width - 16, TEAL);
     }
 
-    private void drawHistory(GuiGraphics context, int x, int y, int width) {
+    private void drawHistory(GuiGraphicsExtractor context, int x, int y, int width) {
         List<BountyGuiSnapshot.HistoryEntry> history = snapshot.history();
         int totalPages = Math.max(1,
                 (history.size() + HISTORY_PAGE_SIZE - 1) / HISTORY_PAGE_SIZE);
@@ -606,7 +606,7 @@ public final class BountyPanelScreen extends Screen {
         }
     }
 
-    private void drawNotify(GuiGraphics context, int x, int y, int width) {
+    private void drawNotify(GuiGraphicsExtractor context, int x, int y, int width) {
         drawSectionTitle(context, "提醒设置", x, y);
         context.fill(x, y + 24, x + width, y + 70,
                 snapshot.notifyEnabled() ? 0x704A7B36 : 0x704A1F18);
@@ -622,7 +622,7 @@ public final class BountyPanelScreen extends Screen {
                 ButtonStyle.DANGER);
     }
 
-    private void drawHelp(GuiGraphics context, int x, int y, int width) {
+    private void drawHelp(GuiGraphicsExtractor context, int x, int y, int width) {
         drawSectionTitle(context, "帮助", x, y);
         String[] lines = {
                 "右键悬赏手册或输入 /bounty gui 打开本面板。",
@@ -639,7 +639,7 @@ public final class BountyPanelScreen extends Screen {
         }
     }
 
-    private void drawBottomBar(GuiGraphics context, int x, int y) {
+    private void drawBottomBar(GuiGraphicsExtractor context, int x, int y) {
         int panelWidth = panelWidth();
         int bottomY = y + panelHeight() - 25;
         int buttonX = x + NAV_WIDTH + 14;
@@ -662,13 +662,13 @@ public final class BountyPanelScreen extends Screen {
         panelButton(context, x + panelWidth - 72, bottomY, 52, 17,
                 "关闭", RED, "关闭面板", () -> {
                     if (minecraft != null) {
-                        minecraft.setScreen(null);
+                        minecraft.gui.setScreen(null);
                     }
                 }, ButtonStyle.DANGER);
     }
 
     private void drawCompactRewardRow(
-            GuiGraphics context,
+            GuiGraphicsExtractor context,
             int x,
             int y,
             int width,
@@ -686,7 +686,7 @@ public final class BountyPanelScreen extends Screen {
     }
 
     private void drawTodoRow(
-            GuiGraphics context,
+            GuiGraphicsExtractor context,
             int x,
             int y,
             int width,
@@ -701,7 +701,7 @@ public final class BountyPanelScreen extends Screen {
     }
 
     private void drawStatCard(
-            GuiGraphics context,
+            GuiGraphicsExtractor context,
             int x,
             int y,
             int width,
@@ -714,13 +714,13 @@ public final class BountyPanelScreen extends Screen {
         drawCenteredText(context, value, x + width / 2, y + 25, color);
     }
 
-    private void drawSectionTitle(GuiGraphics context, String title, int x, int y) {
+    private void drawSectionTitle(GuiGraphicsExtractor context, String title, int x, int y) {
         drawText(context, title, x, y, GOLD);
         context.fill(x, y + 13, x + 280, y + 14, 0x66FFD36A);
     }
 
     private void drawStatusTag(
-            GuiGraphics context,
+            GuiGraphicsExtractor context,
             int x,
             int y,
             int width,
@@ -732,13 +732,13 @@ public final class BountyPanelScreen extends Screen {
                 x + width / 2, y + 3, color);
     }
 
-    private void drawEmpty(GuiGraphics context, int x, int y, String text) {
+    private void drawEmpty(GuiGraphicsExtractor context, int x, int y, String text) {
         context.fill(x, y, x + 280, y + 46, 0x70432B18);
         drawWrapped(context, text, x + 10, y + 16, 260, MUTED, 2);
     }
 
     private void panelButton(
-            GuiGraphics context,
+            GuiGraphicsExtractor context,
             int x,
             int y,
             int width,
@@ -752,7 +752,7 @@ public final class BountyPanelScreen extends Screen {
     }
 
     private void panelButton(
-            GuiGraphics context,
+            GuiGraphicsExtractor context,
             int x,
             int y,
             int width,
@@ -788,7 +788,7 @@ public final class BountyPanelScreen extends Screen {
     }
 
     private void smallButton(
-            GuiGraphics context,
+            GuiGraphicsExtractor context,
             int x,
             int y,
             int width,
@@ -805,7 +805,7 @@ public final class BountyPanelScreen extends Screen {
     }
 
     private void drawCategoryIcon(
-            GuiGraphics context, String categoryKey, int x, int y) {
+            GuiGraphicsExtractor context, String categoryKey, int x, int y) {
         int index = switch (categoryKey) {
             case "combat" -> 0;
             case "mining" -> 1;
@@ -822,7 +822,7 @@ public final class BountyPanelScreen extends Screen {
     }
 
     private void drawButtonTexture(
-            GuiGraphics context, int x, int y, int width, int height) {
+            GuiGraphicsExtractor context, int x, int y, int width, int height) {
         int corner = 5;
         drawTexture(context, BUTTON_TEXTURE, x, y,
                 0, 0, corner, corner, 64, 20);
@@ -852,7 +852,7 @@ public final class BountyPanelScreen extends Screen {
     }
 
     private void tileTexture(
-            GuiGraphics context,
+            GuiGraphicsExtractor context,
             Identifier texture,
             int x,
             int y,
@@ -881,7 +881,7 @@ public final class BountyPanelScreen extends Screen {
     }
 
     private void drawTexture(
-            GuiGraphics context,
+            GuiGraphicsExtractor context,
             Identifier texture,
             int x,
             int y,
@@ -897,7 +897,7 @@ public final class BountyPanelScreen extends Screen {
     }
 
     private void drawScrollableTasks(
-            GuiGraphics context,
+            GuiGraphicsExtractor context,
             int x,
             int y,
             int width,
@@ -949,7 +949,7 @@ public final class BountyPanelScreen extends Screen {
     }
 
     private void drawScrollbar(
-            GuiGraphics context,
+            GuiGraphicsExtractor context,
             int x,
             int y,
             int viewportHeight,
@@ -968,7 +968,7 @@ public final class BountyPanelScreen extends Screen {
         context.fill(x, thumbY, x + 3, thumbY + thumbHeight, 0xAAFFD36A);
     }
 
-    private void drawHover(GuiGraphics context, int mouseX, int mouseY) {
+    private void drawHover(GuiGraphicsExtractor context, int mouseX, int mouseY) {
         for (ClickArea area : clickAreas) {
             if (area.contains(mouseX, mouseY) && !area.hover().isBlank()) {
                 context.setTooltipForNextFrame(font, Component.literal(area.hover()),
@@ -979,30 +979,30 @@ public final class BountyPanelScreen extends Screen {
     }
 
     private void drawText(
-            GuiGraphics context, String text, int x, int y, int color) {
-        context.drawString(font, text, x, y, color, false);
+            GuiGraphicsExtractor context, String text, int x, int y, int color) {
+        context.text(font, text, x, y, color, false);
     }
 
     private void drawClippedText(
-            GuiGraphics context,
+            GuiGraphicsExtractor context,
             String text,
             int x,
             int y,
             int maxWidth,
             int color) {
-        context.drawString(font, clippedText(text, maxWidth),
+        context.text(font, clippedText(text, maxWidth),
                 x, y, color, false);
     }
 
     private void drawRightText(
-            GuiGraphics context, String text, int rightX, int y, int color) {
-        context.drawString(font, text,
+            GuiGraphicsExtractor context, String text, int rightX, int y, int color) {
+        context.text(font, text,
                 rightX - font.width(text), y, color, false);
     }
 
     private void drawCenteredText(
-            GuiGraphics context, String text, int centerX, int y, int color) {
-        context.drawString(font, text,
+            GuiGraphicsExtractor context, String text, int centerX, int y, int color) {
+        context.text(font, text,
                 centerX - font.width(text) / 2, y, color, false);
     }
 
@@ -1096,7 +1096,7 @@ public final class BountyPanelScreen extends Screen {
     }
 
     private void drawWrapped(
-            GuiGraphics context,
+            GuiGraphicsExtractor context,
             String text,
             int x,
             int y,
@@ -1108,7 +1108,7 @@ public final class BountyPanelScreen extends Screen {
         for (int index = 0;
              index < lines.size() && index < maxLines;
              index++) {
-            context.drawString(font, lines.get(index),
+            context.text(font, lines.get(index),
                     x, y + index * 10, color, false);
         }
     }

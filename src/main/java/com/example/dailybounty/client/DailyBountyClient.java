@@ -18,20 +18,20 @@ public final class DailyBountyClient implements ClientModInitializer {
                 BountyGuiNetworking.OpenGuiPayload.ID,
                 (payload, context) -> {
                     Minecraft client = context.client();
-                    if (client.screen instanceof BountyPanelScreen screen) {
+                    if (client.gui.screen() instanceof BountyPanelScreen screen) {
                         screen.updateSnapshot(payload.snapshot());
                     } else {
-                        client.setScreen(new BountyPanelScreen(payload.snapshot()));
+                        client.gui.setScreen(new BountyPanelScreen(payload.snapshot()));
                     }
                 });
         ClientPlayNetworking.registerGlobalReceiver(
                 BountyEditorNetworking.EditorDataPayload.ID,
                 (payload, context) -> {
                     Minecraft client = context.client();
-                    if (client.screen instanceof BountyEditorScreen screen) {
+                    if (client.gui.screen() instanceof BountyEditorScreen screen) {
                         screen.updateData(payload.snapshot(), payload.message());
                     } else {
-                        client.setScreen(new BountyEditorScreen(
+                        client.gui.setScreen(new BountyEditorScreen(
                                 payload.snapshot(), payload.message()));
                     }
                 });
