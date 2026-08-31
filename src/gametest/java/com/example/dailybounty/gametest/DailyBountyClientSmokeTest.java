@@ -128,6 +128,8 @@ public final class DailyBountyClientSmokeTest implements ClientModInitializer {
         Path screenshot = takeScreenshot(client);
         LOGGER.info("Client smoke screenshot created at {} ({} bytes).",
                 screenshot, fileSize(screenshot));
+        LOGGER.info("Stopping the integrated server before disconnecting the 1.21.1 client.");
+        client.getServer().stop(true);
         client.disconnect(new TitleScreen());
         stage = Stage.WAIT_FOR_RETURN_TO_TITLE;
     }
