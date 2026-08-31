@@ -12,6 +12,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.clock.WorldClocks;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
@@ -27,10 +29,10 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * World-level persistent storage. Minecraft writes this state to
- * Minecraft 26.2 stores this at
- * world/data/daily_bounty/daily_bounty.dat. Older flat saves are copied into
- * that namespaced location before loading, so no external database is required.
+ * World-level persistent storage. Minecraft 26.2 stores this at
+ * world/dimensions/minecraft/overworld/data/daily_bounty/daily_bounty.dat.
+ * Older flat saves are copied into that namespaced location before loading, so
+ * no external database is required.
  */
 public final class BountyStateManager extends SavedData {
     private static final Identifier SAVE_ID = Identifier.fromNamespaceAndPath(
@@ -56,9 +58,13 @@ public final class BountyStateManager extends SavedData {
     }
 
     private static void migrateLegacySaveIfNeeded(MinecraftServer server) {
-        Path dataDirectory = server.getWorldPath(LevelResource.DATA);
-        Path currentPath = SAVE_ID.withSuffix(".dat").resolveAgainst(dataDirectory);
-        Path legacyPath = dataDirectory.resolve(DailyBountyMod.MOD_ID + ".dat");
+        Path worldDirectory = server.getWorldPath(LevelResource.ROOT);
+        Path overworldDataDirectory = DimensionType.getStorageFolder(
+                Level.OVERWORLD, worldDirectory).resolve("data");
+        Path currentPath = SAVE_ID.withSuffix(".dat")
+                .resolveAgainst(overworldDataDirectory);
+        Path legacyPath = server.getWorldPath(LevelResource.DATA)
+                .resolve(DailyBountyMod.MOD_ID + ".dat");
         if (Files.exists(currentPath) || !Files.exists(legacyPath)) {
             return;
         }
