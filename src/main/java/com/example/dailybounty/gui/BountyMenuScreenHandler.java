@@ -28,7 +28,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
@@ -84,12 +84,12 @@ public final class BountyMenuScreenHandler
     public void clicked(
             int slotIndex,
             int button,
-            ClickType actionType,
+            ContainerInput actionType,
             Player clickingPlayer) {
         if (clickingPlayer == player
                 && slotIndex >= 0
                 && slotIndex < MENU_SIZE
-                && actionType == ClickType.PICKUP
+                && actionType == ContainerInput.PICKUP
                 && (button == 0 || button == 1)
                 && getCarried().isEmpty()) {
             IntConsumer action = actions.get(slotIndex);
@@ -100,7 +100,7 @@ public final class BountyMenuScreenHandler
                     DailyBountyMod.LOGGER.error(
                             "Could not handle bounty GUI click for {}",
                             player.getGameProfile().name(), exception);
-                    player.displayClientMessage(
+                    player.sendSystemMessage(
                             TextUtil.error("悬赏菜单刷新失败，请重新输入 /bounty gui。"),
                             false);
                     showMain();
@@ -221,7 +221,7 @@ public final class BountyMenuScreenHandler
         PlayerBountyData data = data();
         TaskDefinition task = findCurrentTask(taskId, weekly, config, data);
         if (task == null) {
-            player.displayClientMessage(TextUtil.info(
+            player.sendSystemMessage(TextUtil.info(
                     "该任务已因刷新、重抽或重置发生变化，已返回主菜单。"), false);
             showMain();
             return;
@@ -320,7 +320,7 @@ public final class BountyMenuScreenHandler
                 })
                 .toList();
         if (todo.isEmpty()) {
-            info(22, Items.LIME_STAINED_GLASS_PANE,
+            info(22, Items.STAINED_GLASS_PANE.lime(),
                     "没有未完成任务", ChatFormatting.GREEN,
                     List.of("可前往“可领取奖励”页面检查奖励"));
         } else {
@@ -432,12 +432,12 @@ public final class BountyMenuScreenHandler
                         "登录后显示任务摘要",
                         "未领取奖励采用 10 分钟冷却提醒",
                         "日/周周期刷新时提醒一次"));
-        button(29, Items.LIME_DYE, "开启提醒", ChatFormatting.GREEN,
+        button(29, Items.DYE.lime(), "开启提醒", ChatFormatting.GREEN,
                 List.of(), ignored -> {
                     TaskService.setNotifyEnabled(player, true);
                     showNotify();
                 });
-        button(33, Items.RED_DYE, "关闭提醒", ChatFormatting.RED,
+        button(33, Items.DYE.red(), "关闭提醒", ChatFormatting.RED,
                 List.of(), ignored -> {
                     TaskService.setNotifyEnabled(player, false);
                     showNotify();

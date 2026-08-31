@@ -54,11 +54,11 @@ public final class BountyEditorNetworking {
     }
 
     public static void registerCommon() {
-        PayloadTypeRegistry.playS2C().register(
+        PayloadTypeRegistry.clientboundPlay().register(
                 EditorDataPayload.ID, EditorDataPayload.CODEC);
-        PayloadTypeRegistry.playC2S().register(
+        PayloadTypeRegistry.serverboundPlay().register(
                 RefreshPayload.ID, RefreshPayload.CODEC);
-        PayloadTypeRegistry.playC2S().register(
+        PayloadTypeRegistry.serverboundPlay().register(
                 SavePayload.ID, SavePayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(
                 RefreshPayload.ID,
@@ -79,7 +79,7 @@ public final class BountyEditorNetworking {
         boolean allowed = player != null && player.isCreative()
                 && player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
         if (!allowed && notify && player != null) {
-            player.displayClientMessage(TextUtil.error(
+            player.sendSystemMessage(TextUtil.error(
                     "悬赏编辑器只能由创造模式管理员使用。"), false);
         }
         return allowed;
@@ -197,7 +197,7 @@ public final class BountyEditorNetworking {
         String warningText = warnings.isEmpty()
                 ? ""
                 : " warning：" + String.join("；", warnings);
-        player.displayClientMessage(TextUtil.success("配置已保存并重新加载。备份："
+        player.sendSystemMessage(TextUtil.success("配置已保存并重新加载。备份："
                 + backupPath.getFileName()), false);
         send(player, snapshot, "配置已保存并重新加载。" + warningText);
     }

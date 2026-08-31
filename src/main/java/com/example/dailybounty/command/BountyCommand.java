@@ -244,7 +244,7 @@ public final class BountyCommand {
                                 .executes(context -> withPlayer(
                                         context.getSource(), player -> {
                                             DailyBountyItems.giveManual(player);
-                                            player.displayClientMessage(TextUtil.success(
+                                            player.sendSystemMessage(TextUtil.success(
                                                     "已获得一份悬赏手册。"), false);
                                             return 1;
                                         })))
@@ -396,7 +396,7 @@ public final class BountyCommand {
         state.saveNow(source.getServer());
         source.sendSuccess(() -> TextUtil.success("已重置 "
                 + target.getGameProfile().name() + " 的全部悬赏档案。"), true);
-        target.displayClientMessage(TextUtil.info("你的全部悬赏档案已被管理员重置。"), false);
+        target.sendSystemMessage(TextUtil.info("你的全部悬赏档案已被管理员重置。"), false);
         return 1;
     }
 
@@ -416,18 +416,18 @@ public final class BountyCommand {
         DailyBountyItems.giveEditor(target);
         source.sendSuccess(() -> TextUtil.success("已给予 "
                 + target.getGameProfile().name() + " 悬赏编辑器。"), true);
-        target.displayClientMessage(TextUtil.info("你获得了悬赏编辑器。"), false);
+        target.sendSystemMessage(TextUtil.info("你获得了悬赏编辑器。"), false);
         return 1;
     }
 
     private static int giveEditorSelf(ServerPlayer player) {
         if (!player.isCreative()) {
-            player.displayClientMessage(TextUtil.error(
+            player.sendSystemMessage(TextUtil.error(
                     "悬赏编辑器只能给予创造模式管理员。"), false);
             return 0;
         }
         DailyBountyItems.giveEditor(player);
-        player.displayClientMessage(TextUtil.success("已获得悬赏编辑器。"), false);
+        player.sendSystemMessage(TextUtil.success("已获得悬赏编辑器。"), false);
         return 1;
     }
 
@@ -447,7 +447,7 @@ public final class BountyCommand {
         ServerPlayer player = source.getPlayer();
         if (player != null) {
             PlayerBountyData data = state.getOrCreatePlayer(player, config);
-            long timeOfDay = source.getServer().overworld().getDayTime();
+            long timeOfDay = BountyStateManager.currentOverworldTime(source.getServer());
             long worldDay = Math.floorDiv(timeOfDay, 24_000L);
             source.sendSuccess(() -> Component.literal(
                     "  world day：" + worldDay

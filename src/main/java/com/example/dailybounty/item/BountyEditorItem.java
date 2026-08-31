@@ -40,7 +40,7 @@ public final class BountyEditorItem extends Item {
             return;
         }
         stack.setCount(0);
-        player.displayClientMessage(Component.literal("悬赏编辑器只能由创造模式管理员持有。")
+        player.sendSystemMessage(Component.literal("悬赏编辑器只能由创造模式管理员持有。")
                 .withStyle(ChatFormatting.RED), false);
     }
 

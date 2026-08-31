@@ -61,7 +61,7 @@ public final class TaskService {
     public static void showAll(ServerPlayer player) {
         BountyConfig config = DailyBountyMod.getConfig();
         PlayerBountyData data = playerData(player, config);
-        player.displayClientMessage(TextUtil.info("当前任务："), false);
+        player.sendSystemMessage(TextUtil.info("当前任务："), false);
         showSection(player, "每日", currentDailyTasks(config, data), data);
         showSection(player, "每周", currentWeeklyTasks(config, data), data);
     }
@@ -74,7 +74,7 @@ public final class TaskService {
 
         ReputationService.RankInfo rank =
                 ReputationService.rankFor(data.getReputationTotal());
-        player.displayClientMessage(Component.literal(
+        player.sendSystemMessage(Component.literal(
                 "悬赏等级：" + rank.title()
                         + " | 声望：" + data.getReputationTotal())
                 .withStyle(ChatFormatting.YELLOW), false);
@@ -89,11 +89,11 @@ public final class TaskService {
                         ChatFormatting.GREEN))
                 .append(Component.literal("  手动命令：/bounty claimall")
                         .withStyle(ChatFormatting.DARK_GRAY));
-        player.displayClientMessage(claimAll, false);
-        player.displayClientMessage(Component.literal(
+        player.sendSystemMessage(claimAll, false);
+        player.sendSystemMessage(Component.literal(
                 "  悬赏板是当前状态快照；完成或领取后重新输入 /bounty board 刷新。")
                 .withStyle(ChatFormatting.DARK_GRAY), false);
-        player.displayClientMessage(detailLine(data.isBountyNotifyEnabled()
+        player.sendSystemMessage(detailLine(data.isBountyNotifyEnabled()
                 ? "提醒：开启"
                 : "提醒：关闭，输入 /bounty notify on 开启"), false);
     }
@@ -101,9 +101,9 @@ public final class TaskService {
     public static void showDaily(ServerPlayer player) {
         BountyConfig config = DailyBountyMod.getConfig();
         PlayerBountyData data = playerData(player, config);
-        player.displayClientMessage(TextUtil.info("每日任务："), false);
+        player.sendSystemMessage(TextUtil.info("每日任务："), false);
         showSection(player, "每日", currentDailyTasks(config, data), data);
-        player.displayClientMessage(Component.literal(
+        player.sendSystemMessage(Component.literal(
                 "  输入 /bounty info <taskId> 查看任务目标和奖励。")
                 .withStyle(ChatFormatting.DARK_GRAY), false);
     }
@@ -111,9 +111,9 @@ public final class TaskService {
     public static void showWeekly(ServerPlayer player) {
         BountyConfig config = DailyBountyMod.getConfig();
         PlayerBountyData data = playerData(player, config);
-        player.displayClientMessage(TextUtil.info("每周任务："), false);
+        player.sendSystemMessage(TextUtil.info("每周任务："), false);
         showSection(player, "每周", currentWeeklyTasks(config, data), data);
-        player.displayClientMessage(Component.literal(
+        player.sendSystemMessage(Component.literal(
                 "  输入 /bounty info <taskId> 查看任务目标和奖励。")
                 .withStyle(ChatFormatting.DARK_GRAY), false);
     }
@@ -124,9 +124,9 @@ public final class TaskService {
         List<TaskDefinition> dailyTasks = currentDailyTasks(config, data);
         List<TaskDefinition> weeklyTasks = currentWeeklyTasks(config, data);
 
-        player.displayClientMessage(TextUtil.info("每日任务进度："), false);
+        player.sendSystemMessage(TextUtil.info("每日任务进度："), false);
         showSection(player, "每日", dailyTasks, data);
-        player.displayClientMessage(TextUtil.info("每周任务进度："), false);
+        player.sendSystemMessage(TextUtil.info("每周任务进度："), false);
         showSection(player, "每周", weeklyTasks, data);
 
         List<TaskDefinition> allTasks = new ArrayList<>(dailyTasks);
@@ -144,10 +144,10 @@ public final class TaskService {
                 claimable++;
             }
         }
-        player.displayClientMessage(TextUtil.info(
+        player.sendSystemMessage(TextUtil.info(
                 "汇总：可领取 " + claimable + " 个，已领取 " + claimed + " 个。"), false);
         if (claimable > 0) {
-            player.displayClientMessage(TextUtil.success(
+            player.sendSystemMessage(TextUtil.success(
                     "输入 /bounty claimall 可以领取全部已完成奖励。"), false);
         }
     }
@@ -164,7 +164,7 @@ public final class TaskService {
             period = "每周";
         }
         if (task == null) {
-            player.displayClientMessage(
+            player.sendSystemMessage(
                     TextUtil.error("当前周期没有这个任务：" + taskId), false);
             return;
         }
@@ -175,27 +175,27 @@ public final class TaskService {
         boolean claimed = progress != null && progress.isClaimed();
         String status = claimed ? "已领取" : completed ? "已完成可领取" : "进行中";
 
-        player.displayClientMessage(TextUtil.info("任务详情：" + task.title), false);
-        player.displayClientMessage(detailLine("taskId：" + task.id), false);
-        player.displayClientMessage(detailLine("类型：" + period), false);
-        player.displayClientMessage(detailLine("任务类型：" + taskTypeName(task.type)), false);
-        player.displayClientMessage(detailLine(
+        player.sendSystemMessage(TextUtil.info("任务详情：" + task.title), false);
+        player.sendSystemMessage(detailLine("taskId：" + task.id), false);
+        player.sendSystemMessage(detailLine("类型：" + period), false);
+        player.sendSystemMessage(detailLine("任务类型：" + taskTypeName(task.type)), false);
+        player.sendSystemMessage(detailLine(
                 "分类：" + categoryOf(task).displayName()), false);
-        player.displayClientMessage(detailLine(
+        player.sendSystemMessage(detailLine(
                 "声望：+" + ReputationService.reputationFor(
                         task, "每周".equals(period))), false);
-        player.displayClientMessage(detailLine("目标：" + task.target), false);
-        player.displayClientMessage(detailLine(
+        player.sendSystemMessage(detailLine("目标：" + task.target), false);
+        player.sendSystemMessage(detailLine(
                 "当前进度：" + current + "/" + task.amount + "，状态：" + status), false);
         if (task.type == TaskType.SUBMIT_ITEM && !completed && !claimed) {
-            player.displayClientMessage(detailLine(
+            player.sendSystemMessage(detailLine(
                     "提交指令：/bounty submit " + task.id + " [amount]"), false);
         }
-        player.displayClientMessage(detailLine("奖励："), false);
+        player.sendSystemMessage(detailLine("奖励："), false);
 
         List<RewardDefinition> rewards = config.resolveRewards(task);
         if (!RewardService.canGrant(rewards)) {
-            player.displayClientMessage(Component.literal("    奖励配置无效，请联系管理员。")
+            player.sendSystemMessage(Component.literal("    奖励配置无效，请联系管理员。")
                     .withStyle(ChatFormatting.RED), false);
             return;
         }
@@ -203,7 +203,7 @@ public final class TaskService {
             String description = reward.type == RewardDefinition.RewardType.ITEM
                     ? reward.item + " x" + reward.count
                     : "经验值 x" + reward.amount;
-            player.displayClientMessage(Component.literal("    - " + description)
+            player.sendSystemMessage(Component.literal("    - " + description)
                     .withStyle(ChatFormatting.GRAY), false);
         }
     }
@@ -256,15 +256,15 @@ public final class TaskService {
             }
         }
         if (claimed == 0) {
-            player.displayClientMessage(TextUtil.info("目前没有可领取的任务奖励。"), false);
+            player.sendSystemMessage(TextUtil.info("目前没有可领取的任务奖励。"), false);
             return 0;
         }
         state.saveNow(player.level().getServer());
-        player.displayClientMessage(TextUtil.success(
+        player.sendSystemMessage(TextUtil.success(
                 "本次领取了 " + claimed + " 个任务。"), false);
-        player.displayClientMessage(TextUtil.success(
+        player.sendSystemMessage(TextUtil.success(
                 "奖励汇总：" + formatRewardSummary(itemTotals, xpTotal)), false);
-        player.displayClientMessage(TextUtil.success(
+        player.sendSystemMessage(TextUtil.success(
                 "声望汇总：+" + reputationTotal
                         + "，当前声望 " + data.getReputationTotal() + "。"), false);
         return claimed;
@@ -280,18 +280,18 @@ public final class TaskService {
         String heading = viewer == target
                 ? "悬赏统计：" : "悬赏统计：" + target.getGameProfile().name();
 
-        viewer.displayClientMessage(TextUtil.info(heading), false);
-        viewer.displayClientMessage(detailLine(
+        viewer.sendSystemMessage(TextUtil.info(heading), false);
+        viewer.sendSystemMessage(detailLine(
                 "等级：" + rank.title() + "，总声望："
                         + data.getReputationTotal()), false);
         if (rank.isHighest()) {
-            viewer.displayClientMessage(detailLine("下一等级：已达到最高等级"), false);
+            viewer.sendSystemMessage(detailLine("下一等级：已达到最高等级"), false);
         } else {
-            viewer.displayClientMessage(detailLine(
+            viewer.sendSystemMessage(detailLine(
                     "下一等级：" + rank.nextTitle() + "，还需 "
                             + rank.remaining(data.getReputationTotal()) + " 声望"), false);
         }
-        viewer.displayClientMessage(detailLine(
+        viewer.sendSystemMessage(detailLine(
                 "累计完成：" + data.getTotalCompleted()
                         + "（每日 " + data.getDailyCompletedTotal()
                         + "，每周 " + data.getWeeklyCompletedTotal()
@@ -303,26 +303,26 @@ public final class TaskService {
             categoryParts.add(ReputationService.categoryName(category)
                     + " " + categoryCounts.getOrDefault(category, 0L));
         }
-        viewer.displayClientMessage(detailLine(
+        viewer.sendSystemMessage(detailLine(
                 "分类完成：" + String.join("，", categoryParts)), false);
         String favorite = mostCompletedCategory(categoryCounts);
-        viewer.displayClientMessage(detailLine("最常完成分类：" + favorite), false);
+        viewer.sendSystemMessage(detailLine("最常完成分类：" + favorite), false);
 
-        viewer.displayClientMessage(detailLine(
+        viewer.sendSystemMessage(detailLine(
                 "当前每日：" + periodProgressSummary(
                         currentDailyTasks(config, data), data)), false);
-        viewer.displayClientMessage(detailLine(
+        viewer.sendSystemMessage(detailLine(
                 "当前每周：" + periodProgressSummary(
                         currentWeeklyTasks(config, data), data)), false);
         String historyCommand = viewer == target
                 ? "/bounty history"
                 : "/bounty history " + target.getGameProfile().name();
-        viewer.displayClientMessage(detailLine(
+        viewer.sendSystemMessage(detailLine(
                 "最近记录：输入 " + historyCommand + " 查看最近领取记录"), false);
-        viewer.displayClientMessage(detailLine(
+        viewer.sendSystemMessage(detailLine(
                 "悬赏提醒：" + (data.isBountyNotifyEnabled() ? "开启" : "关闭")), false);
         if (viewer == target) {
-            viewer.displayClientMessage(detailLine(data.isBountyNotifyEnabled()
+            viewer.sendSystemMessage(detailLine(data.isBountyNotifyEnabled()
                     ? "输入 /bounty notify off 可关闭提醒"
                     : "输入 /bounty notify on 可开启提醒"), false);
         }
@@ -332,17 +332,17 @@ public final class TaskService {
         PlayerBountyData data = playerData(player, DailyBountyMod.getConfig());
         ReputationService.RankInfo rank =
                 ReputationService.rankFor(data.getReputationTotal());
-        player.displayClientMessage(TextUtil.info(
+        player.sendSystemMessage(TextUtil.info(
                 "悬赏等级：" + rank.title() + "，声望 "
                         + data.getReputationTotal() + "。"), false);
         if (rank.isHighest()) {
-            player.displayClientMessage(detailLine("你已达到最高悬赏等级。"), false);
+            player.sendSystemMessage(detailLine("你已达到最高悬赏等级。"), false);
         } else {
-            player.displayClientMessage(detailLine(
+            player.sendSystemMessage(detailLine(
                     "距离「" + rank.nextTitle() + "」还需 "
                             + rank.remaining(data.getReputationTotal()) + " 声望。"), false);
         }
-        player.displayClientMessage(detailLine("声望通过成功领取悬赏奖励获得。"), false);
+        player.sendSystemMessage(detailLine("声望通过成功领取悬赏奖励获得。"), false);
     }
 
     public static void showTop(ServerPlayer viewer) {
@@ -362,14 +362,14 @@ public final class TaskService {
                 .limit(10)
                 .toList();
 
-        viewer.displayClientMessage(TextUtil.info("悬赏声望排行（前 10）："), false);
+        viewer.sendSystemMessage(TextUtil.info("悬赏声望排行（前 10）："), false);
         if (ranking.isEmpty()) {
-            viewer.displayClientMessage(detailLine("暂无已保存的玩家统计。"), false);
+            viewer.sendSystemMessage(detailLine("暂无已保存的玩家统计。"), false);
             return;
         }
         for (int index = 0; index < ranking.size(); index++) {
             PlayerBountyData data = ranking.get(index);
-            viewer.displayClientMessage(Component.literal(
+            viewer.sendSystemMessage(Component.literal(
                     "  " + (index + 1) + ". " + leaderboardName(data)
                             + " | " + ReputationService.rankFor(
                                     data.getReputationTotal()).title()
@@ -381,11 +381,11 @@ public final class TaskService {
 
     public static void showNotifyStatus(ServerPlayer player) {
         PlayerBountyData data = playerData(player, DailyBountyMod.getConfig());
-        player.displayClientMessage(TextUtil.info(
+        player.sendSystemMessage(TextUtil.info(
                 "悬赏提醒当前为"
                         + (data.isBountyNotifyEnabled() ? "开启" : "关闭")
                         + "。"), false);
-        player.displayClientMessage(detailLine(
+        player.sendSystemMessage(detailLine(
                 "可用指令：/bounty notify on | off | status"), false);
     }
 
@@ -402,7 +402,7 @@ public final class TaskService {
         if (changed || enabled) {
             state.saveNow(player.level().getServer());
         }
-        player.displayClientMessage(TextUtil.success(
+        player.sendSystemMessage(TextUtil.success(
                 enabled ? "悬赏提醒已开启。" : "悬赏提醒已关闭。"), false);
         return 1;
     }
@@ -429,7 +429,7 @@ public final class TaskService {
                 .getOrCreatePlayer(target, DailyBountyMod.getConfig());
         List<ClaimHistoryEntry> history = data.getClaimHistory();
         if (history.isEmpty()) {
-            viewer.displayClientMessage(TextUtil.info(
+            viewer.sendSystemMessage(TextUtil.info(
                     "暂无悬赏领取记录。完成任务并领取奖励后会显示在这里。"), false);
             return;
         }
@@ -437,20 +437,20 @@ public final class TaskService {
         int totalPages =
                 (history.size() + HISTORY_PAGE_SIZE - 1) / HISTORY_PAGE_SIZE;
         if (requestedPage < 1 || requestedPage > totalPages) {
-            viewer.displayClientMessage(TextUtil.error(
+            viewer.sendSystemMessage(TextUtil.error(
                     "历史页码无效，可用范围：1-" + totalPages + "。"), false);
             return;
         }
 
         String owner = viewer == target
                 ? "" : target.getGameProfile().name() + " 的";
-        viewer.displayClientMessage(TextUtil.info(
+        viewer.sendSystemMessage(TextUtil.info(
                 owner + "最近领取记录 " + requestedPage + "/" + totalPages), false);
         int start = (requestedPage - 1) * HISTORY_PAGE_SIZE;
         int end = Math.min(start + HISTORY_PAGE_SIZE, history.size());
         for (int index = start; index < end; index++) {
             ClaimHistoryEntry entry = history.get(index);
-            viewer.displayClientMessage(Component.literal(
+            viewer.sendSystemMessage(Component.literal(
                     "  " + (index + 1) + ". " + formatHistoryTime(
                             entry.timestampMillis())
                             + " [" + historyPeriodName(entry.period()) + "]"
@@ -467,7 +467,7 @@ public final class TaskService {
                     ? "/bounty history " + (requestedPage + 1)
                     : "/bounty history " + target.getGameProfile().name()
                             + " " + (requestedPage + 1);
-            viewer.displayClientMessage(detailLine(
+            viewer.sendSystemMessage(detailLine(
                     "下一页：" + command), false);
         }
     }
@@ -479,39 +479,39 @@ public final class TaskService {
         PlayerBountyData data = state.getOrCreatePlayer(player, config);
         TaskDefinition task = findById(currentTasks(config, data), taskId);
         if (task == null) {
-            player.displayClientMessage(
+            player.sendSystemMessage(
                     TextUtil.error("当前周期任务不存在：" + taskId), false);
             return false;
         }
         if (task.type != TaskType.SUBMIT_ITEM) {
-            player.displayClientMessage(
+            player.sendSystemMessage(
                     TextUtil.error("该任务不能提交物品：" + taskId), false);
             return false;
         }
 
         TaskProgress progress = data.findProgress(task.id);
         if (progress == null) {
-            player.displayClientMessage(
+            player.sendSystemMessage(
                     TextUtil.error("该任务的进度数据不可用，请联系管理员。"), false);
             return false;
         }
         if (progress.isClaimed()) {
-            player.displayClientMessage(TextUtil.error("该任务奖励已经领取过。"), false);
+            player.sendSystemMessage(TextUtil.error("该任务奖励已经领取过。"), false);
             return false;
         }
         if (progress.isCompleted()) {
-            player.displayClientMessage(TextUtil.info(
+            player.sendSystemMessage(TextUtil.info(
                     "该任务已经完成，可使用 /bounty claim " + task.id + " 领取奖励。"), false);
             return false;
         }
         if (requestedAmount != null && requestedAmount <= 0) {
-            player.displayClientMessage(TextUtil.error("提交数量必须大于 0。"), false);
+            player.sendSystemMessage(TextUtil.error("提交数量必须大于 0。"), false);
             return false;
         }
 
         Item item = resolveSubmitItem(task);
         if (item == null) {
-            player.displayClientMessage(TextUtil.error(
+            player.sendSystemMessage(TextUtil.error(
                     "任务目标物品无效，请联系管理员：" + task.target), false);
             return false;
         }
@@ -522,7 +522,7 @@ public final class TaskService {
         int available = InventoryUtil.count(player, item);
         int toSubmit = Math.min(desired, available);
         if (toSubmit <= 0) {
-            player.displayClientMessage(TextUtil.error(
+            player.sendSystemMessage(TextUtil.error(
                     "背包中没有可上交的目标物品：" + task.target), false);
             return false;
         }
@@ -534,14 +534,14 @@ public final class TaskService {
             DailyBountyMod.LOGGER.error(
                     "Could not remove submitted item {} from player {}",
                     task.target, player.getGameProfile().name(), exception);
-            player.displayClientMessage(TextUtil.error("扣除物品失败，任务进度未增加。"), false);
+            player.sendSystemMessage(TextUtil.error("扣除物品失败，任务进度未增加。"), false);
             return false;
         }
         if (removed != toSubmit) {
             DailyBountyMod.LOGGER.error(
                     "Expected to remove {} of {}, but removed {} for player {}",
                     toSubmit, task.target, removed, player.getGameProfile().name());
-            player.displayClientMessage(TextUtil.error("扣除物品失败，任务进度未增加。"), false);
+            player.sendSystemMessage(TextUtil.error("扣除物品失败，任务进度未增加。"), false);
             return false;
         }
 
@@ -551,7 +551,7 @@ public final class TaskService {
             data.markClaimableReminder(System.currentTimeMillis());
         }
         state.saveNow(player.level().getServer());
-        player.displayClientMessage(TextUtil.success(
+        player.sendSystemMessage(TextUtil.success(
                 "已上交 " + task.target + " x" + removed + "，「" + task.title
                         + "」进度：" + progress.getProgress() + "/" + task.amount + "。"), false);
         if (justCompleted) {
@@ -568,7 +568,7 @@ public final class TaskService {
                 .filter(task -> task.type == TaskType.SUBMIT_ITEM)
                 .toList();
         if (submitTasks.isEmpty()) {
-            player.displayClientMessage(
+            player.sendSystemMessage(
                     TextUtil.info("当前周期没有物品上交任务。"), false);
             return 0;
         }
@@ -625,7 +625,7 @@ public final class TaskService {
         }
 
         if (unfinished == 0) {
-            player.displayClientMessage(
+            player.sendSystemMessage(
                     TextUtil.info("当前没有未完成的物品上交任务。"), false);
             return 0;
         }
@@ -633,17 +633,17 @@ public final class TaskService {
             state.saveNow(player.level().getServer());
         }
 
-        player.displayClientMessage(TextUtil.info(
+        player.sendSystemMessage(TextUtil.info(
                 "批量上交完成：完成 " + completed + " 个任务。"), false);
         if (submittedItems.isEmpty()) {
-            player.displayClientMessage(
+            player.sendSystemMessage(
                     TextUtil.info("本次没有可提交的目标物品。"), false);
         } else {
-            player.displayClientMessage(TextUtil.success(
+            player.sendSystemMessage(TextUtil.success(
                     "已提交：" + formatItemSummary(submittedItems)), false);
         }
         if (!missingTasks.isEmpty()) {
-            player.displayClientMessage(TextUtil.info(
+            player.sendSystemMessage(TextUtil.info(
                     "缺少物品：" + String.join("；", missingTasks)), false);
         }
         return affectedTasks;
@@ -653,7 +653,7 @@ public final class TaskService {
             ServerPlayer player, boolean rerollDaily, boolean rerollWeekly) {
         BountyConfig config = DailyBountyMod.getConfig();
         if (!config.isPoolMode()) {
-            player.displayClientMessage(
+            player.sendSystemMessage(
                     TextUtil.info("旧固定任务模式没有随机抽取，无需 reroll。"), false);
             return 1;
         }
@@ -666,9 +666,9 @@ public final class TaskService {
 
         String period = rerollDaily && rerollWeekly
                 ? "每日和每周" : rerollDaily ? "每日" : "每周";
-        player.displayClientMessage(
+        player.sendSystemMessage(
                 TextUtil.success("已重新抽取" + period + "任务。"), false);
-        player.displayClientMessage(
+        player.sendSystemMessage(
                 TextUtil.info("输入 /bounty board 查看新的悬赏板。"), false);
         return 1;
     }
@@ -682,7 +682,7 @@ public final class TaskService {
             String claimMode) {
         TaskDefinition task = findById(currentTasks(config, data), taskId);
         if (task == null) {
-            player.displayClientMessage(
+            player.sendSystemMessage(
                     TextUtil.error("当前周期没有这个任务：" + taskId), false);
             return ClaimOutcome.failure();
         }
@@ -690,13 +690,13 @@ public final class TaskService {
         TaskProgress progress = data.findProgress(taskId);
         int current = progress == null ? 0 : progress.getProgress();
         if (progress == null || !progress.isCompleted()) {
-            player.displayClientMessage(TextUtil.error(
+            player.sendSystemMessage(TextUtil.error(
                     "该任务尚未完成，当前进度："
                             + current + "/" + task.amount + "。"), false);
             return ClaimOutcome.failure();
         }
         if (progress.isClaimed()) {
-            player.displayClientMessage(
+            player.sendSystemMessage(
                     TextUtil.error("该任务奖励已经领取过。"), false);
             return ClaimOutcome.failure();
         }
@@ -705,7 +705,7 @@ public final class TaskService {
         if (!RewardService.canGrant(rewards)) {
             DailyBountyMod.LOGGER.error(
                     "Task {} contains an invalid reward; claim was cancelled", task.id);
-            player.displayClientMessage(
+            player.sendSystemMessage(
                     TextUtil.error("任务奖励配置无效，请联系服务器管理员。"), false);
             return ClaimOutcome.failure();
         }
@@ -733,7 +733,7 @@ public final class TaskService {
                 claimMode,
                 weekly ? data.getLastWeeklyKey() : data.getLastDailyDate()));
         if (showSuccess) {
-            player.displayClientMessage(
+            player.sendSystemMessage(
                     TextUtil.success("已领取「" + task.title + "」奖励："
                             + String.join("，", descriptions)
                             + "；声望 +" + reputation
@@ -937,7 +937,7 @@ public final class TaskService {
             String summaryLabel,
             List<TaskDefinition> tasks,
             PlayerBountyData data) {
-        player.displayClientMessage(Component.literal("[" + heading + "]")
+        player.sendSystemMessage(Component.literal("[" + heading + "]")
                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
 
         int completed = 0;
@@ -951,19 +951,19 @@ public final class TaskService {
                 }
             }
         }
-        player.displayClientMessage(Component.literal(
+        player.sendSystemMessage(Component.literal(
                 "  " + summaryLabel + "：完成 " + completed + "/" + tasks.size()
                         + "，可领取 " + claimable)
                 .withStyle(ChatFormatting.YELLOW), false);
 
         if (tasks.isEmpty()) {
-            player.displayClientMessage(Component.literal("  当前没有可显示的任务。")
+            player.sendSystemMessage(Component.literal("  当前没有可显示的任务。")
                     .withStyle(ChatFormatting.GRAY), false);
             return;
         }
 
         for (TaskDefinition task : tasks) {
-            player.displayClientMessage(boardTaskLine(task, data.findProgress(task.id)), false);
+            player.sendSystemMessage(boardTaskLine(task, data.findProgress(task.id)), false);
         }
     }
 
@@ -1166,7 +1166,7 @@ public final class TaskService {
 
     private static void notifyTaskCompleted(
             ServerPlayer player, TaskDefinition task) {
-        player.displayClientMessage(TextUtil.taskCompleted(task.title, task.id), false);
+        player.sendSystemMessage(TextUtil.taskCompleted(task.title, task.id), false);
     }
 
     private static void notifyMilestone(
@@ -1179,7 +1179,7 @@ public final class TaskService {
                 && milestone < 100
                 && milestone > progress.getLastNotifiedMilestone()) {
             progress.setLastNotifiedMilestone(milestone);
-            player.displayClientMessage(
+            player.sendSystemMessage(
                     TextUtil.info(task.title + "：" + progress.getProgress()
                             + "/" + task.amount + " (" + milestone + "%)"),
                     false);
@@ -1231,21 +1231,21 @@ public final class TaskService {
             TaskProgress progress = data.findProgress(task.id);
             int current = progress == null ? 0 : progress.getProgress();
             boolean claimed = progress != null && progress.isClaimed();
-            player.displayClientMessage(
+            player.sendSystemMessage(
                     TextUtil.taskLine(
                             period, task.title, task.id, current, task.amount, claimed),
                     false);
             if (task.type == TaskType.SUBMIT_ITEM
                     && current < task.amount
                     && !claimed) {
-                player.displayClientMessage(Component.literal(
+                player.sendSystemMessage(Component.literal(
                         "    目标 " + task.target + "；输入 /bounty submit "
                                 + task.id + " 提交物品。")
                         .withStyle(ChatFormatting.DARK_GRAY), false);
             }
         }
         if (tasks.isEmpty()) {
-            player.displayClientMessage(TextUtil.info(period + "任务列表为空。"), false);
+            player.sendSystemMessage(TextUtil.info(period + "任务列表为空。"), false);
         }
     }
 

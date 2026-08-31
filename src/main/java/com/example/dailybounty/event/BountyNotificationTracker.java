@@ -100,7 +100,7 @@ public final class BountyNotificationTracker {
                 TaskService.bountySummary(config, data);
         String rank = ReputationService.rankFor(
                 data.getReputationTotal()).title();
-        player.displayClientMessage(TextUtil.info(
+        player.sendSystemMessage(TextUtil.info(
                 "欢迎回来，" + rank + "（声望 "
                         + data.getReputationTotal() + "）。今日 "
                         + summary.dailyCompleted() + "/" + summary.dailyTotal()
@@ -108,13 +108,13 @@ public final class BountyNotificationTracker {
                         + "/" + summary.weeklyTotal()
                         + "，可领取 " + summary.claimable() + " 个。"), false);
         if (summary.claimable() > 0) {
-            player.displayClientMessage(TextUtil.info(
+            player.sendSystemMessage(TextUtil.info(
                     "输入 /bounty board 查看悬赏，或 /bounty claimall "
                             + "领取全部奖励。"), false);
             data.markClaimableReminder(System.currentTimeMillis());
             state.saveNow(player.level().getServer());
         } else {
-            player.displayClientMessage(TextUtil.info(
+            player.sendSystemMessage(TextUtil.info(
                     "输入 /bounty board 查看当前悬赏。"), false);
         }
     }
@@ -136,7 +136,7 @@ public final class BountyNotificationTracker {
             if (data.isBountyNotifyEnabled()) {
                 String period = dailyChanged && weeklyChanged
                         ? "每日和每周" : dailyChanged ? "新的每日" : "新的每周";
-                player.displayClientMessage(TextUtil.info(
+                player.sendSystemMessage(TextUtil.info(
                         period + "悬赏已刷新。输入 /bounty board 查看。"), false);
                 data.markClaimableReminder(System.currentTimeMillis());
             }
@@ -163,7 +163,7 @@ public final class BountyNotificationTracker {
             return;
         }
 
-        player.displayClientMessage(TextUtil.claimableReminder(claimable), false);
+        player.sendSystemMessage(TextUtil.claimableReminder(claimable), false);
         data.markClaimableReminder(now);
         state.saveNow(player.level().getServer());
     }

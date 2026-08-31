@@ -56,7 +56,7 @@ public final class InventoryProgressTracker {
                 saveData = true;
             }
             if (!data.isWelcomeShown()) {
-                player.displayClientMessage(TextUtil.info(
+                player.sendSystemMessage(TextUtil.info(
                         "已启用。推荐右键使用悬赏手册，或输入 /bounty gui；"
                                 + "/bounty board 仍可使用。"), false);
                 data.markWelcomeShown();

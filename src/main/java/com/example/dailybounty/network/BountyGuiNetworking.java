@@ -21,9 +21,9 @@ public final class BountyGuiNetworking {
     }
 
     public static void registerCommon() {
-        PayloadTypeRegistry.playS2C().register(
+        PayloadTypeRegistry.clientboundPlay().register(
                 OpenGuiPayload.ID, OpenGuiPayload.CODEC);
-        PayloadTypeRegistry.playC2S().register(
+        PayloadTypeRegistry.serverboundPlay().register(
                 GuiActionPayload.ID, GuiActionPayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(
                 GuiActionPayload.ID,

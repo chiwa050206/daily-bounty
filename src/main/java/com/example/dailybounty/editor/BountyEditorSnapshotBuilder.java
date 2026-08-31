@@ -20,6 +20,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
@@ -70,7 +71,7 @@ public final class BountyEditorSnapshotBuilder {
         List<BountyEditorSnapshot.TargetChoice> choices = new ArrayList<>();
         for (Identifier id : BuiltInRegistries.ENTITY_TYPE.keySet()) {
             EntityType<?> entityType = BuiltInRegistries.ENTITY_TYPE.getValue(id);
-            if (EntityType.PLAYER.equals(entityType)) {
+            if (EntityTypes.PLAYER.equals(entityType)) {
                 continue;
             }
             choices.add(choice(id, entityType.getDescription().getString()));
@@ -94,7 +95,7 @@ public final class BountyEditorSnapshotBuilder {
         List<BountyEditorSnapshot.TargetChoice> choices = new ArrayList<>();
         for (Identifier id : BuiltInRegistries.ITEM.keySet()) {
             Item item = BuiltInRegistries.ITEM.getValue(id);
-            choices.add(choice(id, item.getName().getString()));
+            choices.add(choice(id, item.getName(item.getDefaultInstance()).getString()));
         }
         return sortedChoices(choices);
     }
