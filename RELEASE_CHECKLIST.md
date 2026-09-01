@@ -1,8 +1,8 @@
 # Daily Bounty 1.0.1 发布检查清单
 
-## Minecraft 26.2 / 1.0.2 local migration candidate gate（2026-08-31）
+## Minecraft 26.2 / 1.0.2 cloud-validated migration candidate gate（2026-09-01）
 
-- [x] 本地 `mc/26.2` 从精确基线 `707452a0b6747c206ce85b07b04846137fec0cd9` 创建，无 merge/rebase/push/tag。
+- [x] `mc/26.2` 从精确基线 `707452a0b6747c206ce85b07b04846137fec0cd9` 创建并以普通 push 跟踪 `origin/mc/26.2`；无 merge/rebase/force push/tag。
 - [x] Java 25、Minecraft 26.2、Loader 0.19.3、Fabric API `0.158.0+26.2`、Loom 1.17.13 和非 remap `jar` 构建已核验。
 - [x] `compileJava`、`gametestClasses`、clean build、`verifyModJar` 通过；普通 `test` 为 `NO-SOURCE`。
 - [x] ordinary JAR 唯一，文件名、主类和 `fabric.mod.json` 元数据通过。
@@ -10,13 +10,13 @@
 - [x] 1.21.11 世界副本完成 26.2 upgrade、legacy SavedData hash 保持、1 名玩家加载和 restart 保持。
 - [x] 旧数据存在但无法验证/迁移时会阻断，不静默创建空状态；legacy 原文件保留。
 - [x] 26.2 Client GameTest workflow 已准备，`gametestClasses` 本地通过。
-- [ ] Cloud Client Smoke：`PENDING PUSH AUTHORIZATION`。
+- [x] Cloud Client Smoke：GitHub Actions `Build` run `33489619738` 在提交 `61dd4c7eb22cf7bdc6c9a89ac18a8d58df9a4ef4` 上 `success`；Build/JAR Verify/Client Start/World/Render/Screenshot/Clean Exit 全部 PASS，截图 artifact 已人工核验为 VALID。
 - [ ] Client Manual Validation：`PENDING MAINTAINER VALIDATION`。
 - [ ] 26.2 七种任务、GUI/Menu/Chat/Manual、Editor、v3/v2/legacy 完整人工矩阵。
 - [ ] 双客户端同时在线的数据隔离、目标 admin reset/reroll 与多人 restart。
 - [ ] 公开 release metadata、发布说明、标签和上传；未授权发布。
 
-当前结论仅为 **local migration candidate**，不是 Active/Stable。
+当前结论为 **cloud-validated migration candidate**，不是 Active/Stable。
 
 ## Minecraft 1.21.7 / 1.0.2 Release Candidate gate（2026-08-29）
 

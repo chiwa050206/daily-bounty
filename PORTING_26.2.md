@@ -1,14 +1,14 @@
 # Daily Bounty 移植计划：Minecraft 26.2
 
-> 计划日期：2026-08-30；实际迁移记录：2026-08-31
-> 状态：`mc/26.2` 本地迁移候选已实现并通过构建、JAR、全新专服及旧世界副本验证；Cloud Client Smoke 尚未 push，客户端人工验收仍为 `PENDING MAINTAINER VALIDATION`。26.2 不是 Active/Stable。
+> 计划日期：2026-08-30；实际迁移记录：2026-08-31；Cloud 验收：2026-09-01
+> 状态：`mc/26.2` 已通过构建、JAR、全新专服、旧世界副本与 GitHub Actions Cloud Client Smoke 验证，当前为 **cloud-validated migration candidate**；客户端人工验收仍为 `PENDING MAINTAINER VALIDATION`。26.2 不是 Active/Stable。
 
 ## 0. 2026-08-31 实际迁移结果
 
 ### 实际基线与依赖
 
 - 基线：经完整人工验收的 `mc/1.21.11` Mojang mappings 提交 `707452a0b6747c206ce85b07b04846137fec0cd9`。
-- 分支：本地 `mc/26.2`；没有 merge、rebase、tag 或 push。
+- 分支：`mc/26.2`，跟踪 `origin/mc/26.2`；Cloud 验收提交为 `61dd4c7eb22cf7bdc6c9a89ac18a8d58df9a4ef4`。没有 merge、rebase 或 tag。
 - Minecraft `26.2`，Java `25.0.3`，Gradle Wrapper `9.5.1`。
 - Fabric Loader `0.19.3`，Fabric API `0.158.0+26.2`，Fabric Loom `1.17.13`。
 - 构建改用 `net.fabricmc.fabric-loom`、普通 `implementation` 和普通 `jar`；移除 Yarn mappings 与 remap JAR 依赖。
@@ -55,10 +55,24 @@
 | JAR metadata/main class | PASS |
 | 全新 26.2 dedicated server | PASS；45 daily / 21 weekly candidates，正常停止 |
 | 1.21.11 世界副本 upgrade/load/restart | PASS |
-| Cloud Client Smoke | `PENDING PUSH AUTHORIZATION` |
+| Cloud Client Smoke | PASS；GitHub Actions run `33489619738` |
 | Client manual validation | `PENDING MAINTAINER VALIDATION` |
 
-已从历史中复用 Client GameTest workflow，并移植到 Java 25/26.2；本地只执行了 `gametestClasses`，没有执行 `runClient` 或 `runClientGameTest`。
+已从历史中复用 Client GameTest workflow，并移植到 Java 25/26.2。本地只执行了 `gametestClasses`，没有执行 `runClient` 或 `runClientGameTest`；客户端自动化在 GitHub Actions runner 上执行。
+
+### 2026-09-01 Cloud Client Smoke 证据
+
+- Workflow：`Build`；run ID `33489619738`；[run URL](https://github.com/chiwa050206/daily-bounty/actions/runs/33489619738)。
+- Branch：`mc/26.2`；commit：`61dd4c7eb22cf7bdc6c9a89ac18a8d58df9a4ef4`。
+- Started：`2026-09-01T08:56:31Z`；completed：`2026-09-01T08:58:56Z`；workflow conclusion：`success`。
+- Build 与 `verifyModJar`：PASS；云端 release JAR `daily-bounty-1.0.2-fabric-mc26.2.jar` 的 SHA-256 为 `64A3CE5FC8EBD280D846024E0AD09CA7EFAF7BC98C4611489B59C955D6EAC802`，与本地及归档候选一致。
+- Client Start：PASS；Java 25.0.4、Minecraft 26.2、Fabric Loader 0.19.3、Fabric API 0.158.0+26.2，`daily_bounty 1.0.2` 与 GameTest mod 均加载，Daily Bounty 完成初始化。
+- World：PASS；创建 `New World`、启动 integrated server、完成 spawn、玩家加入。
+- Render：PASS；日志到达 `ClientLevel screen: null`，截图显示已渲染草地、天空、HUD、手持悬赏手册与 Daily Bounty 欢迎消息。
+- Screenshot：PASS；artifact `daily-bounty-client-smoke-screenshots-33489619738-1`（artifact ID `9793269041`），文件 `0000_daily-bounty-client-smoke.png`，271,183 bytes，854×480，有效且非黑屏/透明图/崩溃或加载页。
+- Clean Exit：PASS；玩家退出后 integrated server 正常停止，保存玩家、世界与全部维度，客户端记录 `Stopping!`；`runClientGameTest` 在 31 秒内 `BUILD SUCCESSFUL`，不是 15 分钟 timeout 后被终止。
+- Diagnostics：artifact `daily-bounty-client-smoke-diagnostics-33489619738-1`（artifact ID `9793269393`）；无 Daily Bounty ERROR、无 FATAL、无 crash report。Mojang/Realms 离线凭证 401、runner 缺少 flite/OpenAL、Xvfb cursor、anisotropic 默认值日志属于非阻塞 runner 环境噪声。
+- 下载证据保存在 `E:\minecraft mod\daily-bounty-cloud-smoke-evidence\run-33489619738`；GitHub artifacts 保留至 `2026-09-08T08:58:54Z` 左右。
 
 ## 1. 结论
 
@@ -194,4 +208,4 @@ Fabric API 的官方重命名清单见 [26.1 Fabric API 移植指南](https://gi
 
 ## 10. 完成定义
 
-26.2 的完成不是“compileJava 成功”，而是：构建模型、权限、注册表、七类任务、三种玩家入口、编辑器、配置兼容与真实旧世界迁移全部有版本/提交/测试者/日期证据。当前准确状态是：**本地迁移、构建、专服和旧世界持久化门槛已实现；Cloud Smoke 与维护者完整客户端矩阵尚未完成，因此只称 local migration candidate**。
+26.2 的完成不是“compileJava 成功”，而是：构建模型、权限、注册表、七类任务、三种玩家入口、编辑器、配置兼容与真实旧世界迁移全部有版本/提交/测试者/日期证据。当前准确状态是：**本地迁移、构建、专服、旧世界持久化与 Cloud Client Smoke 门槛已完成，因此称 cloud-validated migration candidate；维护者完整客户端矩阵和多人隔离矩阵尚未完成**。

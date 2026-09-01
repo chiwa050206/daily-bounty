@@ -886,9 +886,9 @@ run/config/daily_bounty/tasks.json
 - info、列表状态、progress 汇总和 claimall 汇总均正确。
 - 欢迎提示每名玩家在每个世界只显示一次。
 
-## Minecraft 26.2 本地迁移记录（2026-08-31）
+## Minecraft 26.2 迁移与 Cloud 验收记录（2026-08-31 至 2026-09-01）
 
-测试者：Codex 自动化/静态/专服检查；基线 `707452a0b6747c206ce85b07b04846137fec0cd9`；分支 `mc/26.2`。
+测试者：Codex 自动化/静态/专服/Cloud artifact 检查；基线 `707452a0b6747c206ce85b07b04846137fec0cd9`；分支 `mc/26.2`；Cloud 验收提交 `61dd4c7eb22cf7bdc6c9a89ac18a8d58df9a4ef4`。
 
 - [x] Java 25 `compileJava`、`gametestClasses`、clean build 与 `verifyModJar` 通过。
 - [x] JAR metadata 为 Mod 1.0.2、Minecraft `>=26.2 <26.3`、Java `>=25`、Loader `>=0.19.3`，主类存在且只有一个 ordinary JAR。
@@ -897,9 +897,11 @@ run/config/daily_bounty/tasks.json
 - [x] legacy `world/data/daily_bounty.dat` 与迁移到 overworld namespaced 目录的文件 SHA-256 相同，`/bounty debug` 读取 1 名历史玩家。
 - [x] 正常停服并重启同一副本后仍读取 1 名玩家，没有重复迁移。
 - [x] 历史 Client GameTest workflow 已移植到 Java 25/26.2，且 `gametestClasses` 通过。
-- [ ] Cloud Client Smoke：`PENDING PUSH AUTHORIZATION`；未执行 Actions run，不能记 PASS。
+- [x] Cloud Client Smoke：GitHub Actions `Build` run `33489619738` 在 Java 25 上完成并 `success`；build、`verifyModJar`、client start、world create/load、render、screenshot 与 clean exit 均从日志/artifacts 核验为 PASS。
+- [x] Screenshot artifact `daily-bounty-client-smoke-screenshots-33489619738-1` 包含 `0000_daily-bounty-client-smoke.png`（271,183 bytes，854×480）；人工检查为有效 Minecraft world/render 画面，不是黑屏、透明图、crash screen 或 loading/error page。
+- [x] Diagnostics artifact `daily-bounty-client-smoke-diagnostics-33489619738-1` 无 Daily Bounty ERROR、FATAL 或 crash report；离线凭证、flite/OpenAL 与 Xvfb/GL cursor 日志记为非阻塞 runner 环境噪声。
 - [ ] Client Manual Validation：`PENDING MAINTAINER VALIDATION`。
 - [ ] 七种任务、custom GUI、legacy menu、chat fallback、Manual、Editor、v3/v2/legacy 仍需维护者在 26.2 客户端按本文完整矩阵验收。
 - [ ] 双客户端同时在线、目标管理员操作和多人持久化/隔离矩阵仍未完成。
 
-本记录只证明 26.2 local migration candidate 的已完成门槛，不继承 1.21.11 的人工 PASS 状态，也不构成公开发布授权。
+本记录只证明 26.2 **cloud-validated migration candidate** 的已完成门槛，不继承 1.21.11 的人工 PASS 状态，也不构成公开发布授权。
