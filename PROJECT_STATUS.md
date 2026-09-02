@@ -1,25 +1,35 @@
 # Daily Bounty Project Status
 
-> 调查日期：2026-08-28；1.0.2 发布准备更新：2026-08-29；26.2 本地迁移候选更新：2026-08-31（Asia/Hong_Kong）
+> 调查日期：2026-08-28；1.0.2 发布准备更新：2026-08-29；26.2 正式发布准备更新：2026-09-02（Asia/Hong_Kong）
 > 调查原则：当前工作区源码优先，其次为相邻 Git 克隆、构建配置、测试记录和外部发布页。  
-> 本文包含历史状态与后续增量证据。Minecraft 26.2 当前仅为 Migration Candidate，客户端人工验收仍为 `PENDING MAINTAINER VALIDATION`，不得视为 Active/Stable 或公开发布。
+> 本文包含历史状态与后续增量证据。以下“当前状态”优先于后文保留的 2026-08-28 至 2026-09-01 历史快照。
+
+## 0. Current Status — 2026-09-02
+
+- Current active release target: Minecraft 26.2 / Daily Bounty 1.0.2 / branch `mc/26.2`.
+- 26.2 已完成 Java 25、non-obfuscated/non-remap 构建迁移、Fabric 26.2 API 迁移、GUI render/input 迁移及 namespaced SavedData 存储迁移。
+- 已完成本地 compile/build/`verifyModJar`、全新 dedicated server、旧世界 persistence migration/restart、GitHub Actions Cloud Client Smoke（run `33489619738`）、维护者人工客户端验收，以及双玩家 A/B 任务/进度/领取隔离与远程 dedicated server 连接验收。
+- 当前准确发布状态：**MULTIPLAYER-VALIDATED RELEASE CANDIDATE / Pending GitHub Release**。大型服务器 20+/50+ 性能测试为 `NOT RUN`，不属于本次稳定性声明。
+- 1.21.11 是已验证兼容性基线；1.21.7 是上一代已发布稳定线；1.21.1 为 LTS；1.21.4 为 archived maintenance；1.21.5/1.21.6 为 migration archive。
+- 候选 ordinary JAR 为 `daily-bounty-1.0.2-fabric-mc26.2.jar`，422,186 bytes，SHA-256 `64A3CE5FC8EBD280D846024E0AD09CA7EFAF7BC98C4611489B59C955D6EAC802`。正式发布必须以 final documentation commit 的 clean build 重新生成并复核。
+- CurseForge 与 MC 百科仍为 `PENDING`，不在本轮 GitHub 发布范围内。
 
 ## 1. Project Overview
 
 Daily Bounty / 每日悬赏（Mod ID `daily_bounty`）是一个 Fabric 客户端 + 服务端 Mod。它提供玩家独立的每日/每周任务、进度、手动领取、物品/XP 奖励、声望等级、统计、历史、提醒、自定义玩家 GUI、箱子式 fallback、聊天栏命令，以及管理员专用的游戏内配置编辑器。
 
-当前代码不是原型壳：配置加载、抽取、事件推进、完成、领取、奖励、历史和世界保存均存在完整服务端调用链。核心功能已经公开发布为 1.0.1；2026-08-29 的 1.21.7 RC 验收补齐了七种稳定任务、完整客户端功能、v3/v2/legacy 与单玩家 dedicated server 证据，仍缺双客户端同时在线的数据隔离/管理员操作及正式多人性能证据。
+当前代码不是原型壳：配置加载、抽取、事件推进、完成、领取、奖励、历史和世界保存均存在完整服务端调用链。1.0.2 已在 Minecraft 1.21.7 发布；26.2 又补齐平台迁移、旧世界迁移、Cloud Client Smoke、维护者客户端和双玩家 A/B 验收。仍缺的是大型服务器性能基准，而不是基础多人隔离证据。
 
-2026-08-31 已在 canonical Git 仓库从 `707452a` 创建本地 `mc/26.2`，完成 Java 25/non-remap 构建迁移、平台 API 迁移、全新专服和 1.21.11 世界副本的 SavedData 迁移/重启验证。Cloud Client Smoke workflow 已准备但未 push，维护者客户端人工验收未执行。
+2026-08-31 已在 canonical Git 仓库从 `707452a` 创建 `mc/26.2`，完成 Java 25/non-remap 构建迁移、平台 API 迁移、全新专服和 1.21.11 世界副本的 SavedData 迁移/重启验证；随后已推送并完成 Cloud Client Smoke、维护者人工客户端及双玩家 A/B 验收。
 
 ## 2. Current Version
 
-- 当前分支版本：`1.0.2`（`gradle.properties`），目标 Minecraft 26.2；它是本地迁移候选，不是公开发布或稳定支持声明。
-- 发布准备使用 canonical Git 克隆 `E:\minecraft mod\daily-bounty` 的 `mc/1.21.7`，没有从无 Git 的 1.21.4 导出副本构建发布物。
+- 当前分支版本：`1.0.2`（`gradle.properties`），目标 Minecraft 26.2；它是 multiplayer-validated release candidate，等待正式 GitHub Release。
+- 发布准备使用 canonical Git 克隆 `E:\minecraft mod\daily-bounty` 的 `mc/26.2`，没有从无 Git 的 1.21.4 导出副本构建发布物。
 - 该导出副本仍仅作为历史考古样本：缺少 canonical CI 文件，且 `verifyModJar` 弱于 canonical branch。
-- `main` 与 `mc/1.21.4` 同指 `8d59f52`；因此 `main` 仍代表 Minecraft 1.21.4，而不是最新迁移分支。
-- 最高已完成本地构建/专服/旧世界迁移的版本：Minecraft 26.2；最高完成维护者客户端人工验收的兼容基线仍是 1.21.11。
-- 最高正式 GitHub Release / CurseForge 主文件版本：Minecraft 1.21.4。
+- `main` 与 `mc/1.21.4` 同指 `e8160ef`；因此 `main` 仍代表 Minecraft 1.21.4，而不是最新迁移分支。
+- 最高完成构建、专服、旧世界迁移、维护者客户端与双玩家验收的版本：Minecraft 26.2。
+- GitHub 已发布上一代稳定线 Minecraft 1.21.7；CurseForge 主文件仍为 Minecraft 1.21.4。
 - MC 百科主页面仍只列 Minecraft 1.21.1。
 
 ## 3. Supported Minecraft Versions
@@ -28,12 +38,12 @@ Daily Bounty / 每日悬赏（Mod ID `daily_bounty`）是一个 Fabric 客户端
 
 | MC Version | Branch | Fabric API | Yarn | Build Status | Release Status |
 | --- | --- | --- | --- | --- | --- |
-| 26.2 | 本地 `mc/26.2` | `0.158.0+26.2` | 无（非混淆） | clean build/verify、全新专服、1.21.11 世界副本迁移与 restart 通过；Cloud Smoke 等待 push | Migration Candidate；`PENDING MAINTAINER VALIDATION`，未发布 |
+| 26.2 | `mc/26.2` | `0.158.0+26.2` | 无（非混淆） | build/verify、专服、旧世界 migration、Cloud Smoke、维护者客户端、双玩家 A/B 均通过 | Multiplayer-validated Release Candidate；Pending GitHub Release |
 | 1.21.1 | `mc/1.21.1` (`6811c3e`) | `0.116.13+1.21.1` | `1.21.1+build.3` | GitHub Actions success；本地发布 JAR 元数据/主类已核验；本轮未重跑编译 | GitHub Release 1.0.1；CurseForge 仍展示 1.0.0 文件 |
-| 1.21.4 | `main`, `mc/1.21.4` (`8d59f52`) | `0.119.4+1.21.4` | `1.21.4+build.8` | 本轮 `build` success、`verifyModJar` success；GitHub Actions success | 正式 GitHub Release 与 CurseForge 主文件 |
+| 1.21.4 | `main`, `mc/1.21.4` (`e8160ef`) | `0.119.4+1.21.4` | `1.21.4+build.8` | 本轮 `build` success、`verifyModJar` success；GitHub Actions success | 正式 GitHub Release 与 CurseForge 主文件 |
 | 1.21.5 | `mc/1.21.5` (`e2c1362`) | `0.128.2+1.21.5` | `1.21.5+build.1` | GitHub Actions success；本地存在可读 1.0.1 JAR | 迁移分支/本地产物，未进入 v1.0.1 Release |
 | 1.21.6 | 本地 `mc/1.21.6` (`8639b73`) | `0.128.2+1.21.6` | `1.21.6+build.1` | 本轮未构建；无保留 JAR/远端 CI 证据 | 仅本地分支，未推送、未发布 |
-| 1.21.7 | `mc/1.21.7` | `0.129.0+1.21.7` | `1.21.7+build.8` | RC 验收及 1.0.2 final clean build/verify/smoke 均通过 | 1.0.2 release candidate prepared，尚未 tag/发布 |
+| 1.21.7 | `mc/1.21.7` | `0.129.0+1.21.7` | `1.21.7+build.8` | 1.0.2 final clean build/verify/smoke 均通过 | 上一代已发布稳定线；tag `v1.0.2-mc1.21.7` |
 
 每个 `fabric.mod.json` 都把 Minecraft 依赖限制在对应的单一小版本，例如 1.21.7 为 `>=1.21.7 <1.21.8`；不同版本 JAR 不可混用。
 
@@ -90,16 +100,13 @@ com.example.dailybounty
 
 ### 🟡 已实现但未充分测试
 
-- 双客户端同时在线的数据隔离、leaderboard 与目标管理员 reset/reroll 尚未实测。
-- 多玩家规模下 polling tracker 和大注册表 Editor selector 的性能尚未基准。
+- 双玩家 A/B 数据、任务、进度、领取及目标管理员 reset/reroll 已验收；20+/50+ 玩家规模下 polling tracker 和大注册表 Editor selector 的性能尚未基准。
 - 其它 Mod/数据包注册项组合仍依赖具体整合包环境；原版 1.21.7 selector 与客户端矩阵已人工通过。
 - 1.21.5、1.21.6 不属于本轮 RC 验收范围。
 
 ### ⚠️ 部分实现 / 存在风险
 
-- 自定义 GUI 历史分页步长错误已于 2026-08-29 在 canonical `mc/1.21.7` 作为 1.0.2 稳定性阶段修复，尚未发布。
-- Editor 保存可靠性已于 2026-08-29 在 canonical `mc/1.21.7` 修复：validated temp、唯一备份、原子替换/fallback 与失败回滚已接入，尚未发布。
-- `/bounty reset` 的完整档案语义已于 2026-08-29 在 canonical `mc/1.21.7` 修复：nonce、welcome、成长、通知和手册首发资格均重置，身份 bookkeeping 保留，尚未发布。
+- 自定义 GUI 历史分页步长错误、Editor 可恢复保存和完整 `/bounty reset` 语义均已随 1.0.2 的 1.21.7 版本发布，并存在于 26.2 release candidate。
 - `collect_item`、`craft_item` 有真实入口但明确为 experimental，存在轮询/可利用语义限制。
 - 当前开发运行目录仍是 schema v2，只包含 kill/mine，不能代表新安装的 v3 默认体验。
 
@@ -389,14 +396,14 @@ Reset 字段规则（2026-08-29，canonical `mc/1.21.7`）：
 
 ## 17. Minecraft Version Branches
 
-本地完整 Git 克隆状态：
+本地完整 Git 克隆状态（2026-09-02 发布审计）：
 
-- 当前：`mc/1.21.7`，clean，跟踪 `origin/mc/1.21.7`。
-- 本地：`main`, `mc/1.21.1`, `mc/1.21.4`, `mc/1.21.5`, `mc/1.21.6`, `mc/1.21.7`。
-- 远端：`main`, `mc/1.21.1`, `mc/1.21.4`, `mc/1.21.5`, `mc/1.21.7`。
+- 当前：`mc/26.2`，发布准备开始时 clean，跟踪 `origin/mc/26.2`。
+- 本地：`main`, `mc/1.21.1`, `mc/1.21.4`, `mc/1.21.5`, `mc/1.21.6`, `mc/1.21.7`, `mc/1.21.11`, `mc/26.2` 及 client-smoke 辅助分支。
+- 远端跟踪至少包含 `main`, `mc/1.21.1`, `mc/1.21.4`, `mc/1.21.5`, `mc/1.21.7`, `mc/26.2` 及 client-smoke 辅助分支；正式发布前仍须重新 fetch 核验。
 - 本地未推送：`mc/1.21.6`。
 - 远端但本地没有：无。
-- tags：`v1.0.1`（1.21.4/main）和 `v1.0.1-mc1.21.1`。
+- tags：`v1.0.2-mc1.21.7`、`v1.0.1`（1.21.4/main）和 `v1.0.1-mc1.21.1`；目标 `v1.0.2-mc26.2` 在发布准备开始时不存在。
 - `mc/1.21.7` 比 main 线性领先 3 个迁移提交；`mc/1.21.6` 是其祖先。
 
 重要提交：
@@ -421,7 +428,7 @@ Reset 字段规则（2026-08-29，canonical `mc/1.21.7`）：
 - JAR metadata：Mod `1.0.2`、Minecraft `>=1.21.7 <1.21.8`、main `com.example.dailybounty.DailyBountyMod`、client `com.example.dailybounty.client.DailyBountyClient`；Manual/Editor item/model/texture、custom GUI textures/`.mcmeta`、lang 与 recipe 均存在。
 - dedicated server smoke：明确加载 `daily_bounty 1.0.2`，读取 schema v3 45/21 candidates，加载 1408 recipes，无 ERROR 或 `bounty_manual` recipe parse error，进入 `Done (2.043s)` 后正常 `stop` 并保存所有维度。
 - 本次版本 bump 后未重复执行客户端 JOIN/board/GUI smoke；同日 1.21.7 RC 已有匹配客户端 JOIN、board、custom GUI、legacy menu 和 Manual 右键验收证据，本轮没有 gameplay Java 或客户端资源变更。
-- 发布 metadata TODO 保留：`fabric.mod.json` author 仍为 `placeholder`、contact 为空、Java package / Maven group 仍为 `com.example`。没有可靠公开作者显示名可供安全替换，package rename 不属于 1.0.2 临发布范围。
+- 发布 metadata 现为 author `chiwa050206`；contact 为空、Java package / Maven group 仍为 `com.example`。package rename 不属于 1.0.2 临发布范围。
 
 ### 2026-08-29 Minecraft 1.21.7 Release Candidate 系统验收
 
@@ -483,14 +490,14 @@ Reset 字段规则（2026-08-29，canonical `mc/1.21.7`）：
 
 ## 19. Known Issues
 
-1. **Custom GUI history pagination（已修复，未发布）**：原因为每页显示 5 条、offset 却按 6 条推进；2026-08-29 已在 canonical `mc/1.21.7` 统一使用 `HISTORY_PAGE_SIZE = 5` 计算页数、offset 和 end。0/1/5/6/10/11/49/50 条历史的计算回归通过，无重复、无跳过、无空尾页。
-2. **Editor write safety（已修复，未发布）**：2026-08-29 已改为内存序列化 → 同目录唯一 temp → strict candidate 复读/loader 校验 → 唯一备份 → atomic replace（不支持时可恢复 fallback）→ strict reload/reconcile/baseline rebuild。replace 或 reload 后处理失败会恢复备份并重新加载旧配置；rollback 失败明确报 ERROR 和备份路径。硬崩溃无法触发自动 rollback，非原子 fallback 的 move 窗口仍需依赖保留备份人工恢复。
-3. **Reset semantics（已修复，未发布）**：2026-08-29 已统一为“恢复首次使用前档案”。清空两周期旧任务/progress、nonce、成长统计/历史、notify/cooldown、welcome/manual flag；保留 UUID/最近玩家名，并以当前周期/config 和 nonce 0 立即重建任务。命令同时重建 fishing、trade、inventory/craft baseline 并 `saveNow`。
-4. **Manual recipe（已修复，未发布）**：1.21.7 将 shaped recipe ingredient 改为字符串/标签格式；旧 `{ "item": ... }` 使配方被拒绝。提交 `46e0dc0` 已改为字符串，实际数据包加载从 1407 recipes + ERROR 回归为 1408 recipes、无 ERROR，维护者确认工作台制作正常。
+1. **Custom GUI history pagination（已修复并随 1.21.7 发布）**：原因为每页显示 5 条、offset 却按 6 条推进；2026-08-29 已统一使用 `HISTORY_PAGE_SIZE = 5`。修复存在于 26.2 release candidate。
+2. **Editor write safety（已修复并随 1.21.7 发布）**：使用 validated temp、唯一备份、atomic replace/fallback 与失败回滚。硬崩溃无法触发自动 rollback，非原子 fallback 的 move 窗口仍需依赖保留备份人工恢复。
+3. **Reset semantics（已修复并随 1.21.7 发布）**：已统一为“恢复首次使用前档案”，修复存在于 26.2 release candidate。
+4. **Manual recipe（已修复并随 1.21.7 发布）**：提交 `46e0dc0` 更新 ingredient 格式，维护者确认工作台制作正常。
 5. **Editor validation drift**：tag target 被误警告；fishing warning 接受 `any` 而 loader 会在 candidate 阶段拒绝；未来 schema `>=3` 有未知字段丢失风险。
 6. **Workspace provenance**：无 Git 导出副本仍存在；发布必须使用 canonical `E:\minecraft mod\daily-bounty`，本轮已遵守。
 7. **World-time discontinuity**：`/time set` 回拨/快进可触发周期 key 改变和任务清理。
-8. **双玩家验收缺口**：单玩家 dedicated server 已通过；双客户端同时在线的数据隔离、leaderboard、目标 admin reset/reroll 与多人性能仍未验证。
+8. **多人规模风险**：双玩家 A/B 隔离及目标 admin 操作已验收；leaderboard 专项边界和 20+/50+ 玩家性能仍没有独立基准。
 
 ## 20. Technical Debt
 
@@ -498,7 +505,7 @@ Reset 字段规则（2026-08-29，canonical `mc/1.21.7`）：
 - `BountyEditorScreen` 约 3,100 行、`BountyPanelScreen` 约 1,360 行、`TaskService` 约 1,270 行、`BountyConfig` 约 1,130 行，职责和 UI 状态高度集中。
 - TaskService、snapshot builder、custom GUI、legacy menu 之间存在目标/奖励/历史格式化重复实现。
 - 许多服务端/legacy 文案硬编码中文，只有编辑器/物品部分使用 lang keys。
-- `com.example` 包名、`fabric.mod.json` author `placeholder`、空 contact 是发布元数据遗留。
+- `com.example` 包名和空 contact 是发布元数据遗留；author 已更新为 `chiwa050206`。
 - `InventoryProgressTracker` 每秒扫描所有在线玩家背包，并为每名玩家重复扫描配置 craft targets；多人性能没有基准。
 - 轮询 tracker 使用进程内 Map，无 NBT baseline；设计上防止补算，但需依赖登录/reload/reset/reroll 路径都正确调用。
 - 世界 NBT 没有显式 data schema/version 或迁移测试。
@@ -509,15 +516,15 @@ Reset 字段规则（2026-08-29，canonical `mc/1.21.7`）：
 
 | Topic | Source A | Source B / actual source | Decision |
 | --- | --- | --- | --- |
-| 正式最高版本 | GitHub README/Release：1.21.1、1.21.4 | Git 分支最高 1.21.7，且构建成功 | “技术最高 1.21.7；正式最高 1.21.4”，不能把分支当发布 |
-| main 含义 | 默认分支可能被理解为最新 | `main == mc/1.21.4`，1.21.7 领先 3 commit | 以 Git ref 为准，main 当前不是最新迁移 |
+| 正式最高版本 | 旧 GitHub README/Release：1.21.1、1.21.4 | 1.21.7 已发布；26.2 已完成发布门槛但 GitHub Release 待创建 | “已发布最高 1.21.7；26.2 Pending Release” |
+| main 含义 | 默认分支可能被理解为最新 | `main == mc/1.21.4` (`e8160ef`)；26.2 仍在独立分支 | 以 Git ref 为准，main 当前不是最新迁移 |
 | MC 百科版本 | 主页面：当前 1.0.0、仅 MC 1.21.1 | 本地/Release：1.0.1，正式含 1.21.4 | MC 百科主页面 `OUTDATED DOC` |
 | CurseForge 版本 | 主文件：1.0.1 / 1.21.4；版本标签含 1.21.1 | 描述/安装仍写 1.0.0、只面向 1.21.1；1.21.1 文件仍是 1.0.0 | CurseForge 文案与文件矩阵 `PARTIAL/OUTDATED` |
-| 任务类型 | MC 教程/README 称七种稳定 | 源码七种均有真实入口；保留人工清单只明确通过 kill/mine | `IMPLEMENTED`，除 kill/mine 外为 `UNVERIFIED`，不能仅凭教程判稳定 |
+| 任务类型 | MC 教程/README 称七种稳定 | 26.2 维护者人工验收已确认七种稳定任务 | `IMPLEMENTED / VALIDATED`；experimental collect/craft 仍不在稳定承诺内 |
 | 默认配置 | README：v3 45/21 候选、6/3 抽取 | 当前 `run/config`：v2 22/12、5/2，只 kill/mine | 两者都真实：前者是新安装内建默认，后者是当前开发世界现状 |
-| 人工测试 | CHANGELOG/COMPATIBILITY 称双版本人工通过 | MANUAL/RELEASE 细分项大量 unchecked | 核心测试可信；高级功能“全部通过”证据不足 |
+| 人工测试 | 旧 MANUAL/RELEASE 记录曾有大量 unchecked | 26.2 维护者客户端与双玩家 A/B 验收已完成 | 只把维护者明确确认的 26.2 主路径标 PASS；大规模性能仍 NOT RUN |
 | Editor 保存失败 | README 称失败不会覆盖原文件 | canonical `mc/1.21.7` 已使用 validated temp、唯一备份、atomic move/fallback 和 rollback；非原子 fallback 的硬崩溃窗口仍不能绝对保证 | 当前分支已修复，README 的绝对保证仍应按 crash window 理解 |
-| GUI 历史 | README/教程称历史分页 | 自定义 Screen 的 5 条 page size / 6 条 offset 不一致已在 canonical `mc/1.21.7` 修复；命令/legacy 正常 | 当前分支已修复，尚未发布/移植 |
+| GUI 历史 | README/教程称历史分页 | 1.0.2 已修复并在 1.21.7 发布，26.2 也包含该修复 | `FIXED / VALIDATED` |
 | License | 本地 `LICENSE` 与 `fabric.mod.json`：MIT | CurseForge 页面显示 All Rights Reserved | 代码仓库是高优先级事实；外部元数据需修正 |
 | Environment | 本地 metadata `*`，README/MC 百科称客户端+服务端 | CurseForge 页面标 Client | 以 Mod metadata/代码为准；CurseForge 环境标签不完整 |
 | Editor profession selector | 外部/README只泛称 villager trade target selector | 源码固定 `any`，没有 profession selector | `NOT IMPLEMENTED`，当前描述若暗示职业选择则过宽 |
@@ -532,16 +539,16 @@ Reset 字段规则（2026-08-29，canonical `mc/1.21.7`）：
 
 ## 22. Release State
 
-历史发布状态：**1.0.2 release candidate prepared / Stable candidate；Minecraft 1.21.7，发布准备检查通过，尚未公开发布。**
+历史发布状态：Minecraft 1.21.7 / Daily Bounty 1.0.2 已发布，tag `v1.0.2-mc1.21.7`。
 
-当前 `mc/26.2` 状态：**local migration candidate**。本地构建、JAR、全新专服和 1.21.11 世界副本迁移/restart 已通过；Cloud Client Smoke 为 `PENDING PUSH AUTHORIZATION`，客户端人工验收为 `PENDING MAINTAINER VALIDATION`。因此 26.2 尚不是 Active/Stable，也未获发布授权。
+当前 `mc/26.2` 状态：**MULTIPLAYER-VALIDATED RELEASE CANDIDATE / Pending GitHub Release**。构建/JAR、专服、旧世界迁移/restart、Cloud Client Smoke、维护者客户端及双玩家 A/B 隔离均已通过，本轮已获 GitHub 发布授权。
 
 理由：
 
 - 七种稳定任务、完整客户端 GUI/Manual/Editor、生命周期、reward resolution 与 v3/v2/legacy 已由维护者人工确认；Codex 补充了 canonical 构建、单玩家 dedicated JOIN、真实 v3 新安装、隔离兼容启动、日志和持久化证据。
 - RC 中发现的唯一 P1（1.21.7 Manual recipe 格式）已最小修复、独立提交并通过 build/verify/数据包加载与维护者实际制作回归。
 - 服务端权威边界、recoverable editor save、comprehensive reset、history pagination 和 1.21.7 recipe 修复均在本 RC 分支；最终 artifact 的 SHA-256 已记录在 Build / Test Status。
-- 限制：没有自动化 test sources；integrated server 未单独复测；双客户端同时在线的数据隔离、leaderboard、目标 admin 操作和多人性能仍为 UNVERIFIED。当前状态只表示 release candidate 已准备，不代表已经 tag、上传或公开发布，也不是对所有多人规模的无限保证。
+- 限制：没有普通自动化 test sources（`test NO-SOURCE`）；20+/50+ 玩家性能与大型注册表负载仍为 NOT RUN。当前状态只表示 release candidate 已准备，不代表 tag/Release 已经创建，也不是对所有多人规模的无限保证。
 
 ## 23. Recommended Next Steps
 
@@ -554,7 +561,7 @@ Reset 字段规则（2026-08-29，canonical `mc/1.21.7`）：
 
 1. 已于 2026-08-29 在 canonical `mc/1.21.7` 修正 custom GUI 历史分页；由于工程无测试源和测试依赖，本轮保持最小实现修改，并完成 0、1、5、6、10、11、49、50 条计算回归。
 2. 已于 2026-08-29 将 editor 保存改为同目录唯一临时文件 + loader 校验 + 唯一备份 + 原子替换/fallback + 失败回滚；缺失 pool 会在 candidate 复读后因任务被 loader 拒绝而阻止替换 live 配置。
-3. 完成七种稳定任务、GUI 全页、editor、v3/v2/legacy、dedicated multiplayer 的可复现验收，记录版本、测试人和结果。
+3. 七种稳定任务、GUI/Editor、v3/v2/legacy 与双玩家 dedicated multiplayer 验收已完成；后续如声明大型服稳定，需另做 20+/50+ 玩家可复现基准。
 4. 已于 2026-08-29 统一 reset 为完整玩家悬赏档案重置，清 nonce/welcome/manual/通知与成长状态，保留身份 bookkeeping，并补齐 inventory/craft baseline。
 5. 恢复单一 canonical Git 工作区：决定 1.21.6 的推送/删除策略，决定是否将 1.21.7 合入 main 或继续以 1.21.4 为发布线，并禁止从无 Git 导出副本发布。
 6. 同步 MC 百科、CurseForge、GitHub 文档/文件矩阵、环境与 license metadata。

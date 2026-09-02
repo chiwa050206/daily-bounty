@@ -1,7 +1,7 @@
 # Daily Bounty 移植计划：Minecraft 26.2
 
-> 计划日期：2026-08-30；实际迁移记录：2026-08-31；Cloud 验收：2026-09-01
-> 状态：`mc/26.2` 已通过构建、JAR、全新专服、旧世界副本与 GitHub Actions Cloud Client Smoke 验证，当前为 **cloud-validated migration candidate**；客户端人工验收仍为 `PENDING MAINTAINER VALIDATION`。26.2 不是 Active/Stable。
+> 计划日期：2026-08-30；实际迁移记录：2026-08-31；Cloud 验收：2026-09-01；正式发布准备更新：2026-09-02
+> 状态：`mc/26.2` 已通过构建/JAR、全新专服、旧世界副本迁移、GitHub Actions Cloud Client Smoke、维护者客户端验收及双玩家 A/B 多人隔离验收，当前为 **multiplayer-validated release candidate / Pending GitHub Release**。大型服务器性能为 `NOT RUN`。
 
 ## 0. 2026-08-31 实际迁移结果
 
@@ -56,7 +56,9 @@
 | 全新 26.2 dedicated server | PASS；45 daily / 21 weekly candidates，正常停止 |
 | 1.21.11 世界副本 upgrade/load/restart | PASS |
 | Cloud Client Smoke | PASS；GitHub Actions run `33489619738` |
-| Client manual validation | `PENDING MAINTAINER VALIDATION` |
+| Client manual validation | PASS；Maintainer，2026-09-02 记录 |
+| Two-player A/B isolation / remote dedicated server | PASS；Maintainer，2026-09-02 记录 |
+| Large-scale 20+/50+ performance | NOT RUN |
 
 已从历史中复用 Client GameTest workflow，并移植到 Java 25/26.2。本地只执行了 `gametestClasses`，没有执行 `runClient` 或 `runClientGameTest`；客户端自动化在 GitHub Actions runner 上执行。
 
@@ -76,7 +78,7 @@
 
 ## 1. 结论
 
-26.2 可以作为未来 Active 版本，但这是一次**高难度平台迁移**，不是普通的 Yarn 小版本移植。26.1 起 Minecraft 发布物不再混淆，Java 升到 25，Fabric Loom 构建模型变化；26.2 又重组 GUI/渲染和注册 API。[Fabric 26.1 说明](https://www.fabricmc.net/2026/03/14/261.html)、[Fabric 26.2 说明](https://fabricmc.net/2026/06/15/262.html)
+26.2 已达到正式 GitHub 发布门槛，但这仍是一次**高难度平台迁移**，不是普通的 Yarn 小版本移植。26.1 起 Minecraft 发布物不再混淆，Java 升到 25，Fabric Loom 构建模型变化；26.2 又重组 GUI/渲染和注册 API。[Fabric 26.1 说明](https://www.fabricmc.net/2026/03/14/261.html)、[Fabric 26.2 说明](https://fabricmc.net/2026/06/15/262.html)
 
 最重要的数据风险是 SavedData/PersistentState 的物理路径命名空间化。即使 Daily Bounty 自己的 NBT 键完全不变，旧的 `world/data/daily_bounty.dat` 也不能被假定会自动出现在 26.2 所查找的位置。移植必须把真实 1.21.7 世界升级作为发布阻断测试。
 
@@ -208,4 +210,4 @@ Fabric API 的官方重命名清单见 [26.1 Fabric API 移植指南](https://gi
 
 ## 10. 完成定义
 
-26.2 的完成不是“compileJava 成功”，而是：构建模型、权限、注册表、七类任务、三种玩家入口、编辑器、配置兼容与真实旧世界迁移全部有版本/提交/测试者/日期证据。当前准确状态是：**本地迁移、构建、专服、旧世界持久化与 Cloud Client Smoke 门槛已完成，因此称 cloud-validated migration candidate；维护者完整客户端矩阵和多人隔离矩阵尚未完成**。
+26.2 的完成不是“compileJava 成功”，而是：构建模型、权限、注册表、七类任务、三种玩家入口、编辑器、配置兼容与真实旧世界迁移全部有版本/提交/测试者/日期证据。当前准确状态是：**迁移、构建、专服、旧世界持久化、Cloud Client Smoke、维护者客户端验收及双玩家 A/B 多人隔离门槛均已完成，当前为 multiplayer-validated release candidate；大型服务器性能仍为 NOT RUN**。

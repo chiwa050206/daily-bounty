@@ -5,26 +5,28 @@ Mod ID: `daily_bounty`
 
 这是 Fabric 客户端 + 服务端 Mod。玩家拥有独立 daily/weekly 任务、进度、领取、声望、统计、历史和提醒；管理员可用 schema v3 游戏内编辑器维护任务与奖励池。
 
-先读 `PROJECT_STATUS.md` 获取 2026-08-28 的完整考古结果。不要把 README、外部发布页或类名存在本身当作实现/测试证据。
+先读 `PROJECT_STATUS.md` 顶部的 2026-09 current status，再按需查阅 2026-08-28 的完整考古结果。不要把 README、外部发布页或类名存在本身当作实现/测试证据。
 
 # Tech Stack
 
-- Java source/target/release: 21
+- Java source/target/release: 25 on `mc/26.2`; 21 on the 1.21.x branches
 - Gradle Wrapper: 9.5.1（wrapper URL 为华为云镜像，SHA 已固定）
 - Fabric Loom: 1.17.13
 - Fabric Loader compile dependency: 0.19.3
 - Gson（经 Fabric/Minecraft 依赖）用于 config
-- Yarn + Fabric API 按 Minecraft 分支变化：
+- mappings + Fabric API 按 Minecraft 分支变化：
 
-| Branch | Minecraft | Yarn | Fabric API |
+| Branch | Minecraft | Mappings/build model | Fabric API |
 | --- | --- | --- | --- |
-| `mc/1.21.1` | 1.21.1 | `1.21.1+build.3` | `0.116.13+1.21.1` |
-| `main`, `mc/1.21.4` | 1.21.4 | `1.21.4+build.8` | `0.119.4+1.21.4` |
-| `mc/1.21.5` | 1.21.5 | `1.21.5+build.1` | `0.128.2+1.21.5` |
-| local-only `mc/1.21.6` | 1.21.6 | `1.21.6+build.1` | `0.128.2+1.21.6` |
-| `mc/1.21.7` | 1.21.7 | `1.21.7+build.8` | `0.129.0+1.21.7` |
+| `mc/1.21.1` | 1.21.1 | Yarn `1.21.1+build.3` | `0.116.13+1.21.1` |
+| `main`, `mc/1.21.4` | 1.21.4 | Yarn `1.21.4+build.8` | `0.119.4+1.21.4` |
+| `mc/1.21.5` | 1.21.5 | Yarn `1.21.5+build.1` | `0.128.2+1.21.5` |
+| local-only `mc/1.21.6` | 1.21.6 | Yarn `1.21.6+build.1` | `0.128.2+1.21.6` |
+| `mc/1.21.7` | 1.21.7 | Yarn `1.21.7+build.8` | `0.129.0+1.21.7` |
+| local `mc/1.21.11` | 1.21.11 | Mojang mappings bridge | `0.141.6+1.21.11` |
+| `mc/26.2` | 26.2 | non-obfuscated, non-remap JAR | `0.158.0+26.2` |
 
-Current release-preparation version on `mc/1.21.7` is 1.0.2. JAR name is `daily-bounty-<mod>-fabric-mc<minecraft>.jar`.
+Current release-preparation target is Daily Bounty 1.0.2 on `mc/26.2`, Java 25. JAR name is `daily-bounty-<mod>-fabric-mc<minecraft>.jar`.
 
 # Repository Structure
 
@@ -119,7 +121,7 @@ Do not confuse the current dev `run/config` (schema v2, 5 daily/2 weekly, kill/m
 
 # Persistent Data
 
-File: overworld `data/daily_bounty.dat`.
+File: 1.21.x uses overworld `data/daily_bounty.dat`; 26.2 uses `dimensions/minecraft/overworld/data/daily_bounty/daily_bounty.dat` and safely migrates a validated legacy file when the namespaced file is absent.
 
 Global: selection salt, UUID-keyed players.
 
@@ -165,10 +167,9 @@ Editor `daily_bounty:bounty_editor`: maxCount 1, no recipe/tab/auto grant, OP 2 
 
 Editor only writes schema v3. It supports task CRUD/clear, seven stable types, ten categories, exact registry target selectors, fixed fishing/trade targets, root/current-profile reward pool CRUD, Mod items and XP. It has no profession selector. Direct task rewards are preserved read-only.
 
-Known editor risks:
+Known editor limitations after the 1.0.2 recoverable-save fix:
 
-- direct overwrite is not atomic, although a backup is made first;
-- same-second backup names collide;
+- validated same-directory temp, unique backup, atomic replace and rollback are implemented; a hard process/filesystem crash during the non-atomic fallback can still require manual recovery from the retained backup;
 - missing pool can be saved with a warning and task may disappear after reload filtering;
 - valid kill/mine tags receive a misleading target warning;
 - editor warning logic accepts fishing `any`, while the config loader only accepts `#minecraft:fishes`;
@@ -190,7 +191,8 @@ One Minecraft minor version per branch and per exact JAR. There is no multi-vers
 
 - Never copy mapping/API names blindly across Minecraft versions.
 - `main` currently means 1.21.4, not latest.
-- 1.21.5/1.21.7 are successful migration branches but not v1.0.1 release assets.
+- 1.21.7 is the previous released stable line; 1.21.5/1.21.6 are migration archives and 1.21.11 is a validated compatibility baseline, not a published release line.
+- `mc/26.2` is the current 1.0.2 release-candidate line. It has passed build/verify, dedicated server, legacy SavedData migration, Cloud Client Smoke, maintainer client validation and two-player A/B isolation validation.
 - local `mc/1.21.6` was not pushed and had no audit build evidence.
 - Functional changes should be made deliberately on the chosen canonical branch, tested there, then ported with mapping-specific changes and separate builds.
 - Do not broaden `fabric.mod.json` ranges to claim cross-minor compatibility.
@@ -231,7 +233,7 @@ Release/CI validation:
 .\gradlew.bat verifyModJar --stacktrace
 ```
 
-Expected ordinary JAR on the current release-preparation branch: `build/libs/daily-bounty-1.0.2-fabric-mc1.21.7.jar`. Do not publish `*-sources.jar` or `*-dev.jar`.
+Expected ordinary JAR on the current release-preparation branch: `build/libs/daily-bounty-1.0.2-fabric-mc26.2.jar`. Do not publish `*-sources.jar`, `*-dev.jar` or GameTest artifacts.
 
 Canonical Git `build.gradle` verifies exactly one ordinary release JAR. The no-Git 1.21.4 export had a weaker local copy; use the canonical branch for releases.
 
@@ -253,12 +255,12 @@ There are currently no automated test sources (`test NO-SOURCE`). Add regression
 
 # Known Risks
 
-- Custom GUI history pagination skip/empty-tail bug was fixed for the 1.0.2 stability phase on canonical `mc/1.21.7`; release/port status remains branch-specific.
+- Custom GUI history pagination skip/empty-tail bug was fixed in 1.0.2 and is present on the 26.2 release-candidate line.
 - Editor save reliability was fixed for the 1.0.2 stability phase on canonical `mc/1.21.7`: validated same-directory temp, unique backup, atomic move with recoverable fallback, and rollback/reload on failure. A hard process/filesystem crash during the non-atomic fallback still requires manual recovery from the retained backup.
-- Comprehensive reset semantics were fixed for the 1.0.2 stability phase on canonical `mc/1.21.7`; release/port status remains branch-specific.
-- Current root is a Git-less 1.21.4 export; canonical history/CI lived in a sibling clone.
+- Comprehensive reset semantics were fixed in 1.0.2 and are present on the 26.2 release-candidate line.
+- A Git-less 1.21.4 export still exists beside the canonical clone; never publish from it. The current 26.2 release work uses the canonical Git repository.
 - Documentation/release matrix drifts across GitHub, CurseForge and MC 百科.
-- Advanced task types, GUI/editor combinations and dedicated multiplayer have incomplete granular test evidence.
+- Maintainer client validation and two-player A/B isolation validation are complete for 26.2; large-server (20+/50+) performance remains untested and is not a release claim.
 - Experimental collect/craft behavior is exploitable/ambiguous and should not be promoted as stable.
 - Polling trackers may scale poorly with many players/large registries.
-- `fabric.mod.json` still contains author `placeholder`, empty contact, and `com.example` package naming.
+- `fabric.mod.json` author is `chiwa050206`; contact remains empty and Java package/Maven group still use `com.example`.

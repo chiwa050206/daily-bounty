@@ -2,22 +2,23 @@
 
 Daily Bounty 的重要版本变化记录在此文件中。
 
-## [1.0.2-mc26.2] - 2026-08-31 (Migration Candidate)
+## [1.0.2] - 2026-09-02
 
-### Ported
+Daily Bounty 1.0.2 系列先在 Minecraft 1.21.7 发布稳定性修复，本次新增 Minecraft 26.2 正式兼容构建；Mod 版本保持 1.0.2，没有把平台迁移描述成新的 gameplay feature。
+
+### Minecraft 26.2 Compatibility
 
 - 从已验收的 Minecraft 1.21.11 Mojang mappings 提交 `707452a` 迁移到 Minecraft 26.2、Java 25 和非 remap Loom 构建。
-- 适配 26.2 的 render-state GUI、payload 方向、creative tab、container input、注册表、世界时钟和 SavedData API，未改变任务、奖励、选择或网络业务语义。
-- 旧 `world/data/daily_bounty.dat` 会在验证后安全复制到 26.2 overworld namespaced SavedData 目录；失败会阻断空状态创建。
+- 适配 Fabric 26.2 的 render-state GUI/input、payload 方向、creative tab、container input、注册表、世界时钟和 SavedData API，未改变任务、奖励、选择或网络业务语义。
+- 旧 `world/data/daily_bounty.dat` 会在验证后安全迁移到 26.2 overworld namespaced SavedData 目录；失败会保留旧文件并阻断空状态创建。
 
-### Validation
+### Minecraft 26.2 Validation
 
 - 本地 `compileJava`、`gametestClasses`、clean build、`verifyModJar`、JAR metadata、全新 dedicated server 均通过。
 - 1.21.11 世界副本完成 26.2 world upgrade、1 名历史玩家数据加载、正常停服和 restart 保持验证。
-- Cloud Client Smoke：`PENDING PUSH AUTHORIZATION`。
-- 客户端人工验收：`PENDING MAINTAINER VALIDATION`。本条目不表示 26.2 已 Active/Stable 或已发布。
-
-## [1.0.2] - 2026-08-29
+- GitHub Actions Cloud Client Smoke run `33489619738` 完成 build、JAR verify、client start、world、render、screenshot 与 clean exit，结果 PASS。
+- 维护者完成 Minecraft 26.2 人工客户端验收，以及双玩家 A/B 任务、进度和领取隔离/远程 dedicated server 连接验收。
+- 大型服务器 20+/50+ 玩家性能测试为 `NOT RUN`，不属于本版本发布承诺。
 
 ### Fixed
 

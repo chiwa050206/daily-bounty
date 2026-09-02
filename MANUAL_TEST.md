@@ -1,4 +1,4 @@
-# Daily Bounty 1.0.1 真人游戏内测试清单
+# Daily Bounty 真人游戏内测试与验收记录
 
 本清单验收服务端稳定功能：击杀、挖掘、成熟作物收获、主动上交物品、钓鱼、群系探索、奖励、领取、防重复领取、重启保存和配置重载。`collect_item`、`craft_item` 为 experimental，不是本轮必测项。
 
@@ -886,9 +886,9 @@ run/config/daily_bounty/tasks.json
 - info、列表状态、progress 汇总和 claimall 汇总均正确。
 - 欢迎提示每名玩家在每个世界只显示一次。
 
-## Minecraft 26.2 迁移与 Cloud 验收记录（2026-08-31 至 2026-09-01）
+## Minecraft 26.2 / Daily Bounty 1.0.2 正式发布验收（2026-08-31 至 2026-09-02）
 
-测试者：Codex 自动化/静态/专服/Cloud artifact 检查；基线 `707452a0b6747c206ce85b07b04846137fec0cd9`；分支 `mc/26.2`；Cloud 验收提交 `61dd4c7eb22cf7bdc6c9a89ac18a8d58df9a4ef4`。
+测试者：Codex（自动化/静态/专服/Cloud artifact 检查）与 Maintainer（人工客户端和双玩家 A/B 多人验收）；记录日期：2026-09-02；Minecraft 26.2；Daily Bounty 1.0.2；分支 `mc/26.2`；Cloud 验收提交 `61dd4c7eb22cf7bdc6c9a89ac18a8d58df9a4ef4`。
 
 - [x] Java 25 `compileJava`、`gametestClasses`、clean build 与 `verifyModJar` 通过。
 - [x] JAR metadata 为 Mod 1.0.2、Minecraft `>=26.2 <26.3`、Java `>=25`、Loader `>=0.19.3`，主类存在且只有一个 ordinary JAR。
@@ -900,8 +900,10 @@ run/config/daily_bounty/tasks.json
 - [x] Cloud Client Smoke：GitHub Actions `Build` run `33489619738` 在 Java 25 上完成并 `success`；build、`verifyModJar`、client start、world create/load、render、screenshot 与 clean exit 均从日志/artifacts 核验为 PASS。
 - [x] Screenshot artifact `daily-bounty-client-smoke-screenshots-33489619738-1` 包含 `0000_daily-bounty-client-smoke.png`（271,183 bytes，854×480）；人工检查为有效 Minecraft world/render 画面，不是黑屏、透明图、crash screen 或 loading/error page。
 - [x] Diagnostics artifact `daily-bounty-client-smoke-diagnostics-33489619738-1` 无 Daily Bounty ERROR、FATAL 或 crash report；离线凭证、flite/OpenAL 与 Xvfb/GL cursor 日志记为非阻塞 runner 环境噪声。
-- [ ] Client Manual Validation：`PENDING MAINTAINER VALIDATION`。
-- [ ] 七种任务、custom GUI、legacy menu、chat fallback、Manual、Editor、v3/v2/legacy 仍需维护者在 26.2 客户端按本文完整矩阵验收。
-- [ ] 双客户端同时在线、目标管理员操作和多人持久化/隔离矩阵仍未完成。
+- [x] Maintainer Client Manual Validation：客户端启动、世界进入、custom GUI、legacy menu、`/bounty board`、Manual、daily/weekly、reload、reroll、reset、七种稳定任务、claim 与基础持久化功能均确认正常。
+- [x] 远程 dedicated server 使用匹配客户端连接并完成实际交互验收。
+- [x] 双玩家 A/B 同时在线时，各自任务、进度、完成与领取状态互不影响；多人隔离验收 PASS。
+- [x] 目标管理员 reset/reroll 在双玩家场景中只影响预期玩家；重连/保存路径无已报告异常。
+- [ ] NOT RUN：20+/50+ 玩家规模、长时间压力及大型 Mod 注册表性能基准。
 
-本记录只证明 26.2 **cloud-validated migration candidate** 的已完成门槛，不继承 1.21.11 的人工 PASS 状态，也不构成公开发布授权。
+结论：26.2 已达到 **MULTIPLAYER-VALIDATED RELEASE CANDIDATE**。上述结论不扩张为大型服务器性能已证明；final clean build、final CI、tag、Release asset 下载回验仍由发布流程单独记录。

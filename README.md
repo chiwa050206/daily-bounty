@@ -2,6 +2,14 @@
 
 Daily Bounty 是一个面向 Minecraft Fabric 服务端的轻量悬赏任务 Mod。玩家拥有独立的每日和每周任务进度，服主只需编辑 JSON 即可添加任务和奖励，无需数据库或修改 Java 代码。
 
+## 支持 Minecraft 版本
+
+- **Minecraft 26.2 / Daily Bounty 1.0.2**：当前正式发布目标，Java 25，分支 `mc/26.2`。
+- Minecraft 1.21.7 / Daily Bounty 1.0.2：上一代已发布稳定版本，Java 21。
+- Minecraft 1.21.1：LTS 历史线；其它 1.21.x 迁移分支不等同于正式可下载支持版本。
+
+每个 JAR 只支持文件名标明的 Minecraft 小版本，不可跨版本混用。
+
 ## 环境与依赖
 
 - Minecraft 26.2（本分支构建仅适用于这个 Minecraft 版本）
@@ -10,27 +18,28 @@ Daily Bounty 是一个面向 Minecraft Fabric 服务端的轻量悬赏任务 Mod
 - Fabric API `0.158.0+26.2`
 - Mod 版本：1.0.2
 
-> `mc/26.2` 当前是本地 Migration Candidate：构建、JAR、全新专服和旧世界副本迁移已通过；Cloud Client Smoke 为 `PENDING PUSH AUTHORIZATION`，客户端人工验收为 `PENDING MAINTAINER VALIDATION`。未经维护者确认不得发布，也不得称为 Active/Stable。
+> `mc/26.2` 已完成构建/JAR、全新专服、旧世界 persistence migration、Cloud Client Smoke、维护者客户端验收及双玩家 A/B 多人隔离验收。GitHub Release 创建前状态为 Release Candidate；大型服务器性能测试不在本次发布声明内。
 
 当前版本提供轻量自定义客户端 Screen 作为主要悬赏面板，不使用 Mixin。`/bounty gui` 与悬赏手册右键会打开新的自定义面板；`/bounty menu` 保留旧 6 行箱子菜单作为 fallback；`/bounty board` 仍是聊天栏后备入口。由于注册了带自定义贴图的 `bounty_manual` 物品并包含客户端 GUI，单人实例以及连接独立服务器时，客户端和服务端都需要安装 Daily Bounty 和 Fabric API。
 
 ## 安装
 
-1. 安装目标 Minecraft 版本对应的 Fabric Loader。
-2. 按下表选择 Daily Bounty JAR，并与对应版本的 Fabric API 一起放入游戏或服务器的 `mods` 文件夹。
+1. 安装目标 Minecraft 版本对应的 Fabric Loader。Fabric Loader 是启动器组件，**不等于 Fabric API**。
+2. 另外下载对应 Minecraft 版本的 Fabric API，再按下表选择 Daily Bounty JAR；把 Fabric API 和 Daily Bounty 两个 Mod 一起放入游戏或服务器的 `mods` 文件夹。
 3. 启动一次游戏或服务器。
 4. 首次启动会生成 `config/daily_bounty/tasks.json`。
 5. 编辑配置后执行 `/bounty reload`，无需重启服务器。
 
 | Minecraft | Daily Bounty JAR |
 | --- | --- |
-| 26.2（维护者候选验收） | `daily-bounty-1.0.2-fabric-mc26.2.jar` |
+| 26.2 | `daily-bounty-1.0.2-fabric-mc26.2.jar` |
+| 1.21.7 | `daily-bounty-1.0.2-fabric-mc1.21.7.jar` |
 
 不要跨 Minecraft 版本混用 JAR。正式玩家只安装表中的普通 JAR，不安装或发布 `sources.jar`。
 
 独立服务器和所有加入的客户端必须安装相同 Minecraft 版本对应的 Daily Bounty JAR 与 Fabric API。自定义手册物品、模型和贴图需要客户端资源，未安装本 Mod 的客户端不属于当前版本支持的连接方式。
 
-### HMCL 维护者单人验收
+### HMCL 安装要点
 
 - 创建或选择 Minecraft 26.2 的 Fabric 实例。
 - 安装与该 Minecraft 版本对应的 Fabric API。
@@ -38,7 +47,7 @@ Daily Bounty 是一个面向 Minecraft Fabric 服务端的轻量悬赏任务 Mod
 - 按安装表将 Daily Bounty 1.0.2 JAR 放入实例的 `mods` 文件夹。
 - 单人世界需要客户端同时安装 Daily Bounty 和 Fabric API。
 
-Minecraft 26.2 的玩家进度保存在主世界的 `dimensions/minecraft/overworld/data/daily_bounty/daily_bounty.dat`。从 1.21.x 升级时，Mod 会验证并保留旧的 `data/daily_bounty.dat`，再安全复制到新位置；升级前仍必须离线备份整个世界和配置，且不承诺无损降级回 1.21.x。
+Minecraft 26.2 的玩家进度保存在主世界的 `dimensions/minecraft/overworld/data/daily_bounty/daily_bounty.dat`。从旧 Minecraft 版本升级时，Daily Bounty 1.0.2 会验证并保留旧的 `data/daily_bounty.dat`，再安全迁移到新位置；不要手工移动单个 `daily_bounty.dat`。升级前仍必须离线备份整个 world 与 `config/daily_bounty/`，且不承诺无损降级回 1.21.x。
 
 ## 玩家指令
 
@@ -395,7 +404,7 @@ Linux/macOS：
 
 构建产物位于 `build/libs/`。
 
-本分支的正式构建产物为 `daily-bounty-1.0.2-fabric-mc1.21.7.jar`。不要跨 Minecraft 小版本混用 JAR，`sources.jar` 不作为发布文件。
+本分支的正式构建产物为 `daily-bounty-1.0.2-fabric-mc26.2.jar`。不要跨 Minecraft 小版本混用 JAR，`sources.jar`、`dev.jar` 和 GameTest artifact 不作为发布文件。
 
 完整的真人游戏内验收步骤见 [MANUAL_TEST.md](MANUAL_TEST.md)。
 

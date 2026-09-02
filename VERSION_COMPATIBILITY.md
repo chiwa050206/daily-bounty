@@ -1,6 +1,6 @@
 # Daily Bounty 版本兼容与维护策略
 
-> 状态日期：2026-09-01
+> 状态日期：2026-09-02
 > 本文是维护策略，不代表尚未建立的分支或尚未完成的移植已经可用。发布证据以 Git 提交、CI、构建产物和实际测试记录为准。
 
 ## 1. 目标与原则
@@ -17,11 +17,11 @@ Daily Bounty 采用与大型多版本 Mod 类似的“稳定核心 + 薄版本�
 
 | 层级 | Minecraft | 维护承诺 | 当前事实 |
 | --- | --- | --- | --- |
-| Cloud-validated Migration Candidate | 26.2 | 尚无公开支持承诺；只供维护者验收 | `mc/26.2` 提交 `61dd4c7` 已完成构建、专服、旧世界副本与 GitHub Actions Cloud Client Smoke（run `33489619738`）；客户端人工验收仍为 `PENDING MAINTAINER VALIDATION` |
-| Current | 1.21.11 | 兼容修复和可回移的新功能 | Mojang mappings 基线 `707452a` 已完成完整人工验收，是 26.2 的冻结迁移起点 |
-| Current | 1.21.7 | 当前稳定线 | `mc/1.21.7`，1.0.2，提交 `7d77d45`，标签 `v1.0.2-mc1.21.7` |
+| Release Candidate / Pending Release | 26.2 | GitHub Release 完成前不宣称已发布 | `mc/26.2` 已完成构建/verify、专服、旧世界 migration、Cloud Client Smoke（run `33489619738`）、维护者客户端验收及双玩家 A/B 多人隔离验收；大型服性能 `NOT RUN` |
+| Validated compatibility baseline | 1.21.11 | 已验证迁移基线，不作为公开下载线 | Mojang mappings 基线 `707452a` 已完成完整人工验收，是 26.2 的冻结迁移起点 |
+| Previous released stable line | 1.21.7 | 上一代稳定发布，仅接受必要维护 | `mc/1.21.7`，1.0.2，提交 `7d77d45`，标签 `v1.0.2-mc1.21.7` |
 | LTS | 1.21.1 | 严格回移错误修复、安全修复和数据兼容修复 | `mc/1.21.1`，现有 1.0.1 历史线 |
-| Archived | 1.21.4 | 原则上只接受严重数据/安全修复 | `main` 与 `mc/1.21.4` 同指 `8d59f52` |
+| Archived | 1.21.4 | 原则上只接受严重数据/安全修复 | `main` 与 `mc/1.21.4` 同指 `e8160ef` |
 | Migration archive | 1.21.5 / 1.21.6 | 保留移植考古证据，不承诺发布支持 | `mc/1.21.5` 已推送；`mc/1.21.6` 仅本地存在 |
 | Potential LTS | 1.20.1 | 只记录需求与可行性，不建分支、不承诺 | 未评估、未实现 |
 
@@ -144,4 +144,4 @@ Daily Bounty 采用与大型多版本 Mod 类似的“稳定核心 + 薄版本�
 
 ## 12. 当前仓库考古基线
 
-截至 2026-08-30，规范 Git 根为 `E:\minecraft mod\daily-bounty`。本地 `mc/1.21.11` 已从 1.21.7 发布提交 `7d77d45` 建立并完成 Yarn 编译迁移，但未 push 或发布；26.2 仍无分支。既有线性迁移证据为 `main/mc/1.21.4 → mc/1.21.5 → local mc/1.21.6 → mc/1.21.7 → local mc/1.21.11`，而 `mc/1.21.1` 是单独的旧版本分支。所有未来分支操作都必须先重新验证这些事实，不能把本机路径或本次审计结果永久当作真值。
+2026-08-30 的原始考古基线是 `main/mc/1.21.4 → mc/1.21.5 → local mc/1.21.6 → mc/1.21.7 → local mc/1.21.11`，而 `mc/1.21.1` 是单独旧版本分支。此后 `mc/26.2` 已从 Mojang-mapped `707452a` 建立并推送；截至 2026-09-02，它是 multiplayer-validated release candidate。规范 Git 根仍须由每次 `git status` 重新确认，不能把本机路径或本次审计结果永久当作真值。

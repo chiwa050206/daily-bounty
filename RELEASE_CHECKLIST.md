@@ -1,6 +1,6 @@
-# Daily Bounty 1.0.1 发布检查清单
+# Daily Bounty 发布检查清单
 
-## Minecraft 26.2 / 1.0.2 cloud-validated migration candidate gate（2026-09-01）
+## Minecraft 26.2 / 1.0.2 formal GitHub release gate（2026-09-02）
 
 - [x] `mc/26.2` 从精确基线 `707452a0b6747c206ce85b07b04846137fec0cd9` 创建并以普通 push 跟踪 `origin/mc/26.2`；无 merge/rebase/force push/tag。
 - [x] Java 25、Minecraft 26.2、Loader 0.19.3、Fabric API `0.158.0+26.2`、Loom 1.17.13 和非 remap `jar` 构建已核验。
@@ -11,12 +11,17 @@
 - [x] 旧数据存在但无法验证/迁移时会阻断，不静默创建空状态；legacy 原文件保留。
 - [x] 26.2 Client GameTest workflow 已准备，`gametestClasses` 本地通过。
 - [x] Cloud Client Smoke：GitHub Actions `Build` run `33489619738` 在提交 `61dd4c7eb22cf7bdc6c9a89ac18a8d58df9a4ef4` 上 `success`；Build/JAR Verify/Client Start/World/Render/Screenshot/Clean Exit 全部 PASS，截图 artifact 已人工核验为 VALID。
-- [ ] Client Manual Validation：`PENDING MAINTAINER VALIDATION`。
-- [ ] 26.2 七种任务、GUI/Menu/Chat/Manual、Editor、v3/v2/legacy 完整人工矩阵。
-- [ ] 双客户端同时在线的数据隔离、目标 admin reset/reroll 与多人 restart。
-- [ ] 公开 release metadata、发布说明、标签和上传；未授权发布。
+- [x] Maintainer Client Manual Validation：启动、世界、七种稳定任务、GUI/Menu/Chat/Manual、Editor、daily/weekly、reload/reroll/reset 与 claim 主路径 PASS。
+- [x] 匹配客户端远程连接 dedicated server 并完成实际交互。
+- [x] 双玩家 A/B 同时在线的数据、任务、进度、完成与领取隔离 PASS；目标 admin reset/reroll 只影响预期玩家。
+- [x] 公开 release metadata 与 26.2 release notes 已审查；发布操作已由维护者明确授权。
+- [ ] Final documentation commit 后的 clean build、`verifyModJar`、唯一 ordinary JAR、metadata 与 SHA-256。
+- [ ] Final GitHub Actions 对 final release commit 完成且 Build/JAR Verify/Client Smoke 均为 success。
+- [ ] annotated tag `v1.0.2-mc26.2` 指向 final release commit 并已普通 push。
+- [ ] 正式 GitHub Release 只包含 `daily-bounty-1.0.2-fabric-mc26.2.jar`，且下载回验 size/SHA-256/metadata PASS。
+- [ ] NOT RUN：20+/50+ 玩家规模、长时间压力及大型 Mod 注册表性能基准；不得写成 PASS。
 
-当前结论为 **cloud-validated migration candidate**，不是 Active/Stable。
+当前结论为 **MULTIPLAYER-VALIDATED RELEASE CANDIDATE / Pending GitHub Release**。只有余下 final build、CI、tag、Release 与下载回验全部通过后，才能改为 Active / Released。
 
 ## Minecraft 1.21.7 / 1.0.2 Release Candidate gate（2026-08-29）
 
