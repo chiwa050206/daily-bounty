@@ -9,9 +9,9 @@
 - Current active release target: Minecraft 26.2 / Daily Bounty 1.0.2 / branch `mc/26.2`.
 - 26.2 已完成 Java 25、non-obfuscated/non-remap 构建迁移、Fabric 26.2 API 迁移、GUI render/input 迁移及 namespaced SavedData 存储迁移。
 - 已完成本地 compile/build/`verifyModJar`、全新 dedicated server、旧世界 persistence migration/restart、GitHub Actions Cloud Client Smoke（run `33489619738`）、维护者人工客户端验收，以及双玩家 A/B 任务/进度/领取隔离与远程 dedicated server 连接验收。
-- 当前准确发布状态：**MULTIPLAYER-VALIDATED RELEASE CANDIDATE / Pending GitHub Release**。大型服务器 20+/50+ 性能测试为 `NOT RUN`，不属于本次稳定性声明。
+- 当前准确发布状态：**ACTIVE / RELEASED**。正式 tag `v1.0.2-mc26.2` 指向 release commit `45f014b61c811fcbe425571688653803ffd224d1`；GitHub Release 已发布并完成下载回验。大型服务器 20+/50+ 性能测试为 `NOT RUN`，不属于本次稳定性声明。
 - 1.21.11 是已验证兼容性基线；1.21.7 是上一代已发布稳定线；1.21.1 为 LTS；1.21.4 为 archived maintenance；1.21.5/1.21.6 为 migration archive。
-- 候选 ordinary JAR 为 `daily-bounty-1.0.2-fabric-mc26.2.jar`，422,186 bytes，SHA-256 `64A3CE5FC8EBD280D846024E0AD09CA7EFAF7BC98C4611489B59C955D6EAC802`。正式发布必须以 final documentation commit 的 clean build 重新生成并复核。
+- 正式 ordinary JAR 为 `daily-bounty-1.0.2-fabric-mc26.2.jar`，422,186 bytes，SHA-256 `64A3CE5FC8EBD280D846024E0AD09CA7EFAF7BC98C4611489B59C955D6EAC802`。本地 final、归档、CI artifact 与 GitHub Release 下载件四方 hash/size 相同，下载件 `fc /b` 无差异。
 - CurseForge 与 MC 百科仍为 `PENDING`，不在本轮 GitHub 发布范围内。
 
 ## 1. Project Overview
@@ -24,12 +24,12 @@ Daily Bounty / 每日悬赏（Mod ID `daily_bounty`）是一个 Fabric 客户端
 
 ## 2. Current Version
 
-- 当前分支版本：`1.0.2`（`gradle.properties`），目标 Minecraft 26.2；它是 multiplayer-validated release candidate，等待正式 GitHub Release。
-- 发布准备使用 canonical Git 克隆 `E:\minecraft mod\daily-bounty` 的 `mc/26.2`，没有从无 Git 的 1.21.4 导出副本构建发布物。
+- 当前分支版本：`1.0.2`（`gradle.properties`），目标 Minecraft 26.2；当前为 Active / Released。
+- 正式发布使用 canonical Git 克隆 `E:\minecraft mod\daily-bounty` 的 `mc/26.2`，没有从无 Git 的 1.21.4 导出副本构建发布物。
 - 该导出副本仍仅作为历史考古样本：缺少 canonical CI 文件，且 `verifyModJar` 弱于 canonical branch。
 - `main` 与 `mc/1.21.4` 同指 `e8160ef`；因此 `main` 仍代表 Minecraft 1.21.4，而不是最新迁移分支。
 - 最高完成构建、专服、旧世界迁移、维护者客户端与双玩家验收的版本：Minecraft 26.2。
-- GitHub 已发布上一代稳定线 Minecraft 1.21.7；CurseForge 主文件仍为 Minecraft 1.21.4。
+- GitHub 当前已发布 Minecraft 26.2；Minecraft 1.21.7 为上一代稳定线；CurseForge 主文件仍为 Minecraft 1.21.4。
 - MC 百科主页面仍只列 Minecraft 1.21.1。
 
 ## 3. Supported Minecraft Versions
@@ -38,7 +38,7 @@ Daily Bounty / 每日悬赏（Mod ID `daily_bounty`）是一个 Fabric 客户端
 
 | MC Version | Branch | Fabric API | Yarn | Build Status | Release Status |
 | --- | --- | --- | --- | --- | --- |
-| 26.2 | `mc/26.2` | `0.158.0+26.2` | 无（非混淆） | build/verify、专服、旧世界 migration、Cloud Smoke、维护者客户端、双玩家 A/B 均通过 | Multiplayer-validated Release Candidate；Pending GitHub Release |
+| 26.2 | `mc/26.2` | `0.158.0+26.2` | 无（非混淆） | build/verify、专服、旧世界 migration、Cloud Smoke、维护者客户端、双玩家 A/B、final CI 与下载回验均通过 | Active / Released；tag `v1.0.2-mc26.2` |
 | 1.21.1 | `mc/1.21.1` (`6811c3e`) | `0.116.13+1.21.1` | `1.21.1+build.3` | GitHub Actions success；本地发布 JAR 元数据/主类已核验；本轮未重跑编译 | GitHub Release 1.0.1；CurseForge 仍展示 1.0.0 文件 |
 | 1.21.4 | `main`, `mc/1.21.4` (`e8160ef`) | `0.119.4+1.21.4` | `1.21.4+build.8` | 本轮 `build` success、`verifyModJar` success；GitHub Actions success | 正式 GitHub Release 与 CurseForge 主文件 |
 | 1.21.5 | `mc/1.21.5` (`e2c1362`) | `0.128.2+1.21.5` | `1.21.5+build.1` | GitHub Actions success；本地存在可读 1.0.1 JAR | 迁移分支/本地产物，未进入 v1.0.1 Release |
@@ -403,7 +403,7 @@ Reset 字段规则（2026-08-29，canonical `mc/1.21.7`）：
 - 远端跟踪至少包含 `main`, `mc/1.21.1`, `mc/1.21.4`, `mc/1.21.5`, `mc/1.21.7`, `mc/26.2` 及 client-smoke 辅助分支；正式发布前仍须重新 fetch 核验。
 - 本地未推送：`mc/1.21.6`。
 - 远端但本地没有：无。
-- tags：`v1.0.2-mc1.21.7`、`v1.0.1`（1.21.4/main）和 `v1.0.1-mc1.21.1`；目标 `v1.0.2-mc26.2` 在发布准备开始时不存在。
+- tags：`v1.0.2-mc26.2`、`v1.0.2-mc1.21.7`、`v1.0.1`（1.21.4/main）和 `v1.0.1-mc1.21.1`；26.2 tag 指向 `45f014b`。
 - `mc/1.21.7` 比 main 线性领先 3 个迁移提交；`mc/1.21.6` 是其祖先。
 
 重要提交：
@@ -516,7 +516,7 @@ Reset 字段规则（2026-08-29，canonical `mc/1.21.7`）：
 
 | Topic | Source A | Source B / actual source | Decision |
 | --- | --- | --- | --- |
-| 正式最高版本 | 旧 GitHub README/Release：1.21.1、1.21.4 | 1.21.7 已发布；26.2 已完成发布门槛但 GitHub Release 待创建 | “已发布最高 1.21.7；26.2 Pending Release” |
+| 正式最高版本 | 旧 GitHub README/Release：1.21.1、1.21.4 | 26.2 已发布并完成 Release asset 下载回验 | “26.2 Active / Released；1.21.7 previous released stable line” |
 | main 含义 | 默认分支可能被理解为最新 | `main == mc/1.21.4` (`e8160ef`)；26.2 仍在独立分支 | 以 Git ref 为准，main 当前不是最新迁移 |
 | MC 百科版本 | 主页面：当前 1.0.0、仅 MC 1.21.1 | 本地/Release：1.0.1，正式含 1.21.4 | MC 百科主页面 `OUTDATED DOC` |
 | CurseForge 版本 | 主文件：1.0.1 / 1.21.4；版本标签含 1.21.1 | 描述/安装仍写 1.0.0、只面向 1.21.1；1.21.1 文件仍是 1.0.0 | CurseForge 文案与文件矩阵 `PARTIAL/OUTDATED` |
@@ -541,14 +541,14 @@ Reset 字段规则（2026-08-29，canonical `mc/1.21.7`）：
 
 历史发布状态：Minecraft 1.21.7 / Daily Bounty 1.0.2 已发布，tag `v1.0.2-mc1.21.7`。
 
-当前 `mc/26.2` 状态：**MULTIPLAYER-VALIDATED RELEASE CANDIDATE / Pending GitHub Release**。构建/JAR、专服、旧世界迁移/restart、Cloud Client Smoke、维护者客户端及双玩家 A/B 隔离均已通过，本轮已获 GitHub 发布授权。
+当前 `mc/26.2` 状态：**ACTIVE / RELEASED**。构建/JAR、专服、旧世界迁移/restart、Cloud Client Smoke、维护者客户端、双玩家 A/B、final CI 与 Release 下载回验均已通过。Release：<https://github.com/chiwa050206/daily-bounty/releases/tag/v1.0.2-mc26.2>。
 
 理由：
 
 - 七种稳定任务、完整客户端 GUI/Manual/Editor、生命周期、reward resolution 与 v3/v2/legacy 已由维护者人工确认；Codex 补充了 canonical 构建、单玩家 dedicated JOIN、真实 v3 新安装、隔离兼容启动、日志和持久化证据。
 - RC 中发现的唯一 P1（1.21.7 Manual recipe 格式）已最小修复、独立提交并通过 build/verify/数据包加载与维护者实际制作回归。
 - 服务端权威边界、recoverable editor save、comprehensive reset、history pagination 和 1.21.7 recipe 修复均在本 RC 分支；最终 artifact 的 SHA-256 已记录在 Build / Test Status。
-- 限制：没有普通自动化 test sources（`test NO-SOURCE`）；20+/50+ 玩家性能与大型注册表负载仍为 NOT RUN。当前状态只表示 release candidate 已准备，不代表 tag/Release 已经创建，也不是对所有多人规模的无限保证。
+- 限制：没有普通自动化 test sources（`test NO-SOURCE`）；20+/50+ 玩家性能与大型注册表负载仍为 NOT RUN。发布状态不是对所有多人规模的无限保证。
 
 ## 23. Recommended Next Steps
 

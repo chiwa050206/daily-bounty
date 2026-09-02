@@ -18,6 +18,7 @@ Daily Bounty 1.0.2 系列先在 Minecraft 1.21.7 发布稳定性修复，本次�
 - 1.21.11 世界副本完成 26.2 world upgrade、1 名历史玩家数据加载、正常停服和 restart 保持验证。
 - GitHub Actions Cloud Client Smoke run `33489619738` 完成 build、JAR verify、client start、world、render、screenshot 与 clean exit，结果 PASS。
 - 维护者完成 Minecraft 26.2 人工客户端验收，以及双玩家 A/B 任务、进度和领取隔离/远程 dedicated server 连接验收。
+- Final GitHub Actions run `33623385394` success；tag `v1.0.2-mc26.2` 与 GitHub Release 已创建，Release asset 下载后的大小、SHA-256、metadata 和逐字节比较全部 PASS。
 - 大型服务器 20+/50+ 玩家性能测试为 `NOT RUN`，不属于本版本发布承诺。
 
 ### Fixed

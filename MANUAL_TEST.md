@@ -906,4 +906,4 @@ run/config/daily_bounty/tasks.json
 - [x] 目标管理员 reset/reroll 在双玩家场景中只影响预期玩家；重连/保存路径无已报告异常。
 - [ ] NOT RUN：20+/50+ 玩家规模、长时间压力及大型 Mod 注册表性能基准。
 
-结论：26.2 已达到 **MULTIPLAYER-VALIDATED RELEASE CANDIDATE**。上述结论不扩张为大型服务器性能已证明；final clean build、final CI、tag、Release asset 下载回验仍由发布流程单独记录。
+结论：26.2 验收门槛通过并已于 2026-09-02 正式发布。Final clean build/verify PASS；final CI run `33623385394` 的 build 与 client smoke 均 success；tag `v1.0.2-mc26.2`；Release asset 下载回验 PASS。上述结论不扩张为大型服务器性能已证明。

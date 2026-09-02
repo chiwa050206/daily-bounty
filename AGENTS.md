@@ -26,7 +26,7 @@ Mod ID: `daily_bounty`
 | local `mc/1.21.11` | 1.21.11 | Mojang mappings bridge | `0.141.6+1.21.11` |
 | `mc/26.2` | 26.2 | non-obfuscated, non-remap JAR | `0.158.0+26.2` |
 
-Current release-preparation target is Daily Bounty 1.0.2 on `mc/26.2`, Java 25. JAR name is `daily-bounty-<mod>-fabric-mc<minecraft>.jar`.
+Current active release is Daily Bounty 1.0.2 for `mc/26.2`, Java 25, tagged `v1.0.2-mc26.2`. JAR name is `daily-bounty-<mod>-fabric-mc<minecraft>.jar`.
 
 # Repository Structure
 
@@ -192,7 +192,7 @@ One Minecraft minor version per branch and per exact JAR. There is no multi-vers
 - Never copy mapping/API names blindly across Minecraft versions.
 - `main` currently means 1.21.4, not latest.
 - 1.21.7 is the previous released stable line; 1.21.5/1.21.6 are migration archives and 1.21.11 is a validated compatibility baseline, not a published release line.
-- `mc/26.2` is the current 1.0.2 release-candidate line. It has passed build/verify, dedicated server, legacy SavedData migration, Cloud Client Smoke, maintainer client validation and two-player A/B isolation validation.
+- `mc/26.2` is the current Active / Released 1.0.2 line. Release commit `45f014b61c811fcbe425571688653803ffd224d1`, tag `v1.0.2-mc26.2`, final JAR SHA-256 `64A3CE5FC8EBD280D846024E0AD09CA7EFAF7BC98C4611489B59C955D6EAC802`.
 - local `mc/1.21.6` was not pushed and had no audit build evidence.
 - Functional changes should be made deliberately on the chosen canonical branch, tested there, then ported with mapping-specific changes and separate builds.
 - Do not broaden `fabric.mod.json` ranges to claim cross-minor compatibility.
@@ -233,7 +233,7 @@ Release/CI validation:
 .\gradlew.bat verifyModJar --stacktrace
 ```
 
-Expected ordinary JAR on the current release-preparation branch: `build/libs/daily-bounty-1.0.2-fabric-mc26.2.jar`. Do not publish `*-sources.jar`, `*-dev.jar` or GameTest artifacts.
+Released ordinary JAR on the current branch: `build/libs/daily-bounty-1.0.2-fabric-mc26.2.jar`. Do not publish `*-sources.jar`, `*-dev.jar` or GameTest artifacts.
 
 Canonical Git `build.gradle` verifies exactly one ordinary release JAR. The no-Git 1.21.4 export had a weaker local copy; use the canonical branch for releases.
 
@@ -255,9 +255,9 @@ There are currently no automated test sources (`test NO-SOURCE`). Add regression
 
 # Known Risks
 
-- Custom GUI history pagination skip/empty-tail bug was fixed in 1.0.2 and is present on the 26.2 release-candidate line.
+- Custom GUI history pagination skip/empty-tail bug was fixed in 1.0.2 and is present in the 26.2 release.
 - Editor save reliability was fixed for the 1.0.2 stability phase on canonical `mc/1.21.7`: validated same-directory temp, unique backup, atomic move with recoverable fallback, and rollback/reload on failure. A hard process/filesystem crash during the non-atomic fallback still requires manual recovery from the retained backup.
-- Comprehensive reset semantics were fixed in 1.0.2 and are present on the 26.2 release-candidate line.
+- Comprehensive reset semantics were fixed in 1.0.2 and are present in the 26.2 release.
 - A Git-less 1.21.4 export still exists beside the canonical clone; never publish from it. The current 26.2 release work uses the canonical Git repository.
 - Documentation/release matrix drifts across GitHub, CurseForge and MC 百科.
 - Maintainer client validation and two-player A/B isolation validation are complete for 26.2; large-server (20+/50+) performance remains untested and is not a release claim.

@@ -17,7 +17,7 @@ Daily Bounty 采用与大型多版本 Mod 类似的“稳定核心 + 薄版本�
 
 | 层级 | Minecraft | 维护承诺 | 当前事实 |
 | --- | --- | --- | --- |
-| Release Candidate / Pending Release | 26.2 | GitHub Release 完成前不宣称已发布 | `mc/26.2` 已完成构建/verify、专服、旧世界 migration、Cloud Client Smoke（run `33489619738`）、维护者客户端验收及双玩家 A/B 多人隔离验收；大型服性能 `NOT RUN` |
+| Active / Released | 26.2 | 当前兼容修复与发布支持线 | `mc/26.2`，1.0.2，release commit `45f014b`，tag `v1.0.2-mc26.2`；final CI run `33623385394` success，Release asset 下载回验 PASS；大型服性能 `NOT RUN` |
 | Validated compatibility baseline | 1.21.11 | 已验证迁移基线，不作为公开下载线 | Mojang mappings 基线 `707452a` 已完成完整人工验收，是 26.2 的冻结迁移起点 |
 | Previous released stable line | 1.21.7 | 上一代稳定发布，仅接受必要维护 | `mc/1.21.7`，1.0.2，提交 `7d77d45`，标签 `v1.0.2-mc1.21.7` |
 | LTS | 1.21.1 | 严格回移错误修复、安全修复和数据兼容修复 | `mc/1.21.1`，现有 1.0.1 历史线 |
@@ -144,4 +144,4 @@ Daily Bounty 采用与大型多版本 Mod 类似的“稳定核心 + 薄版本�
 
 ## 12. 当前仓库考古基线
 
-2026-08-30 的原始考古基线是 `main/mc/1.21.4 → mc/1.21.5 → local mc/1.21.6 → mc/1.21.7 → local mc/1.21.11`，而 `mc/1.21.1` 是单独旧版本分支。此后 `mc/26.2` 已从 Mojang-mapped `707452a` 建立并推送；截至 2026-09-02，它是 multiplayer-validated release candidate。规范 Git 根仍须由每次 `git status` 重新确认，不能把本机路径或本次审计结果永久当作真值。
+2026-08-30 的原始考古基线是 `main/mc/1.21.4 → mc/1.21.5 → local mc/1.21.6 → mc/1.21.7 → local mc/1.21.11`，而 `mc/1.21.1` 是单独旧版本分支。此后 `mc/26.2` 已从 Mojang-mapped `707452a` 建立、验证并于 2026-09-02 发布。规范 Git 根仍须由每次 `git status` 重新确认，不能把本机路径或本次审计结果永久当作真值。

@@ -4,7 +4,7 @@ Daily Bounty 是一个面向 Minecraft Fabric 服务端的轻量悬赏任务 Mod
 
 ## 支持 Minecraft 版本
 
-- **Minecraft 26.2 / Daily Bounty 1.0.2**：当前正式发布目标，Java 25，分支 `mc/26.2`。
+- **Minecraft 26.2 / Daily Bounty 1.0.2**：当前 Active / Released 版本，Java 25，tag `v1.0.2-mc26.2`。
 - Minecraft 1.21.7 / Daily Bounty 1.0.2：上一代已发布稳定版本，Java 21。
 - Minecraft 1.21.1：LTS 历史线；其它 1.21.x 迁移分支不等同于正式可下载支持版本。
 
@@ -18,7 +18,7 @@ Daily Bounty 是一个面向 Minecraft Fabric 服务端的轻量悬赏任务 Mod
 - Fabric API `0.158.0+26.2`
 - Mod 版本：1.0.2
 
-> `mc/26.2` 已完成构建/JAR、全新专服、旧世界 persistence migration、Cloud Client Smoke、维护者客户端验收及双玩家 A/B 多人隔离验收。GitHub Release 创建前状态为 Release Candidate；大型服务器性能测试不在本次发布声明内。
+> Minecraft 26.2 已正式发布：[Daily Bounty 1.0.2 — Minecraft 26.2](https://github.com/chiwa050206/daily-bounty/releases/tag/v1.0.2-mc26.2)。发布已完成 final build/verify、专服、旧世界 migration、Cloud Client Smoke、维护者客户端、双玩家 A/B 与 Release 下载回验；大型服务器性能测试不在本次发布声明内。
 
 当前版本提供轻量自定义客户端 Screen 作为主要悬赏面板，不使用 Mixin。`/bounty gui` 与悬赏手册右键会打开新的自定义面板；`/bounty menu` 保留旧 6 行箱子菜单作为 fallback；`/bounty board` 仍是聊天栏后备入口。由于注册了带自定义贴图的 `bounty_manual` 物品并包含客户端 GUI，单人实例以及连接独立服务器时，客户端和服务端都需要安装 Daily Bounty 和 Fabric API。
 

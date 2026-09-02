@@ -15,13 +15,13 @@
 - [x] 匹配客户端远程连接 dedicated server 并完成实际交互。
 - [x] 双玩家 A/B 同时在线的数据、任务、进度、完成与领取隔离 PASS；目标 admin reset/reroll 只影响预期玩家。
 - [x] 公开 release metadata 与 26.2 release notes 已审查；发布操作已由维护者明确授权。
-- [ ] Final documentation commit 后的 clean build、`verifyModJar`、唯一 ordinary JAR、metadata 与 SHA-256。
-- [ ] Final GitHub Actions 对 final release commit 完成且 Build/JAR Verify/Client Smoke 均为 success。
-- [ ] annotated tag `v1.0.2-mc26.2` 指向 final release commit 并已普通 push。
-- [ ] 正式 GitHub Release 只包含 `daily-bounty-1.0.2-fabric-mc26.2.jar`，且下载回验 size/SHA-256/metadata PASS。
+- [x] Final documentation commit `45f014b61c811fcbe425571688653803ffd224d1` 后的 clean build、`verifyModJar`、唯一 ordinary JAR、metadata 与 SHA-256 PASS。
+- [x] Final GitHub Actions run `33623385394` 精确对应 final release commit，Build/JAR Verify/Client Smoke 均为 success。
+- [x] annotated tag `v1.0.2-mc26.2` 指向 final release commit 并已普通 push；远端 peeled target 已核验。
+- [x] 正式 GitHub Release 只包含 `daily-bounty-1.0.2-fabric-mc26.2.jar`，下载回验 size/SHA-256/metadata 及 `fc /b` 均 PASS。
 - [ ] NOT RUN：20+/50+ 玩家规模、长时间压力及大型 Mod 注册表性能基准；不得写成 PASS。
 
-当前结论为 **MULTIPLAYER-VALIDATED RELEASE CANDIDATE / Pending GitHub Release**。只有余下 final build、CI、tag、Release 与下载回验全部通过后，才能改为 Active / Released。
+当前结论为 **ACTIVE / RELEASED**。GitHub Release：<https://github.com/chiwa050206/daily-bounty/releases/tag/v1.0.2-mc26.2>。CurseForge 与 MC 百科仍为 `PENDING`。
 
 ## Minecraft 1.21.7 / 1.0.2 Release Candidate gate（2026-08-29）
 

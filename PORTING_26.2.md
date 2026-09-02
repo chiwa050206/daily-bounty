@@ -1,7 +1,7 @@
 # Daily Bounty 移植计划：Minecraft 26.2
 
 > 计划日期：2026-08-30；实际迁移记录：2026-08-31；Cloud 验收：2026-09-01；正式发布准备更新：2026-09-02
-> 状态：`mc/26.2` 已通过构建/JAR、全新专服、旧世界副本迁移、GitHub Actions Cloud Client Smoke、维护者客户端验收及双玩家 A/B 多人隔离验收，当前为 **multiplayer-validated release candidate / Pending GitHub Release**。大型服务器性能为 `NOT RUN`。
+> 状态：`mc/26.2` 已通过构建/JAR、全新专服、旧世界副本迁移、GitHub Actions Cloud Client Smoke、维护者客户端及双玩家 A/B 验收，并于 2026-09-02 以 `v1.0.2-mc26.2` 正式发布。大型服务器性能为 `NOT RUN`。
 
 ## 0. 2026-08-31 实际迁移结果
 
@@ -210,4 +210,4 @@ Fabric API 的官方重命名清单见 [26.1 Fabric API 移植指南](https://gi
 
 ## 10. 完成定义
 
-26.2 的完成不是“compileJava 成功”，而是：构建模型、权限、注册表、七类任务、三种玩家入口、编辑器、配置兼容与真实旧世界迁移全部有版本/提交/测试者/日期证据。当前准确状态是：**迁移、构建、专服、旧世界持久化、Cloud Client Smoke、维护者客户端验收及双玩家 A/B 多人隔离门槛均已完成，当前为 multiplayer-validated release candidate；大型服务器性能仍为 NOT RUN**。
+26.2 的完成不是“compileJava 成功”，而是：构建模型、权限、注册表、七类任务、三种玩家入口、编辑器、配置兼容与真实旧世界迁移全部有版本/提交/测试者/日期证据。迁移、构建、专服、旧世界持久化、Cloud Client Smoke、维护者客户端、双玩家 A/B、final CI 与下载回验均已完成；当前为 **Active / Released**，大型服务器性能仍为 `NOT RUN`。
